@@ -18,6 +18,7 @@ import FilterBar from '../components/FilterBar'
 import ListColumn from '../components/ListColumn'
 import { TaskCardPreview } from '../components/TaskCard'
 import TaskModal from '../components/TaskModal'
+import BoardPulsePanel from '../components/BoardPulsePanel'
 import ToastStack from '../components/ToastStack'
 
 const THEME_KEY = 'sprintsignal_theme'
@@ -29,6 +30,7 @@ export default function BoardPage() {
   const [pulseOpen, setPulseOpen] = useState(false)
   const [cardModal, setCardModal] = useState(null)
   const [activeDragCard, setActiveDragCard] = useState(null)
+  const [spotlightCardId, setSpotlightCardId] = useState(null)
   const [addingList, setAddingList] = useState(false)
   const [newListTitle, setNewListTitle] = useState('')
   const [newListStage, setNewListStage] = useState('active')
@@ -42,6 +44,7 @@ export default function BoardPage() {
   })
 
   const cardNodeRefs = useRef(new Map())
+  const spotlightTimerRef = useRef(null)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -168,6 +171,45 @@ export default function BoardPage() {
     }
   }
 
+  const focusCardOnBoard = useCallback(
+    (cardId, openDrawer = false) => {
+      if (!ws.activeBoard) return
+      setFilters({ query: '', signal: 'all', assignee: 'all', priority: 'all' })
+      setSpotlightCardId(cardId)
+
+      if (spotlightTimerRef.current) clearTimeout(spotlightTimerRef.current)
+      spotlightTimerRef.current = setTimeout(() => setSpotlightCardId(null), 5000)
+
+      setTimeout(() => {
+        const el = cardNodeRefs.current.get(cardId)
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+        }
+        const shouldOpen = openDrawer || window.innerWidth < 1120
+        if (shouldOpen) {
+          for (const list of ws.activeBoard.lists) {
+            const card = list.cards.find((c) => c.id === cardId)
+            if (card) {
+              setCardModal({ mode: 'edit', listId: list.id, card })
+              break
+            }
+          }
+        }
+      }, 60)
+    },
+    [ws.activeBoard],
+  )
+
+  const pulseIsStale = useMemo(() => {
+    const generatedAt = ws.pulseState.data?.generatedAt
+    if (!generatedAt || !ws.activeBoard) return false
+    const genTime = new Date(generatedAt).getTime()
+    const latestCardTouch = ws.activeBoard.lists
+      .flatMap((l) => l.cards)
+      .reduce((max, c) => Math.max(max, new Date(c.updatedAt || 0).getTime()), 0)
+    return latestCardTouch > genTime + 1000
+  }, [ws.activeBoard, ws.pulseState.data?.generatedAt])
+
   function handleTogglePulse() {
     setPulseOpen((prev) => {
       const next = !prev
@@ -279,7 +321,7 @@ export default function BoardPage() {
                   cardSignals={ws.riskAnalysis?.cardSignals}
                   canEditCards={editableCards}
                   canManageLists={manageableLists}
-                  spotlightCardId={null}
+                  spotlightCardId={spotlightCardId}
                   onAddCard={(listId) => setCardModal({ mode: 'create', listId })}
                   onOpenCard={(listId, card) => setCardModal({ mode: 'edit', listId, card })}
                   onUpdateList={ws.updateList}
@@ -353,6 +395,19 @@ export default function BoardPage() {
               ) : null}
             </DragOverlay>
           </DndContext>
+
+          {pulseOpen && ws.activeBoard && (
+            <BoardPulsePanel
+              boardTitle={ws.activeBoard.title}
+              pulseState={ws.pulseState}
+              isStale={pulseIsStale}
+              onRefresh={ws.runBoardPulse}
+              onClose={() => setPulseOpen(false)}
+              onLocateCard={(cardId) => focusCardOnBoard(cardId, false)}
+              onOpenCard={(cardId) => focusCardOnBoard(cardId, true)}
+              onCopied={(msg, tone = 'success') => ws.pushToast(msg, tone)}
+            />
+          )}
         </div>
       </main>
 

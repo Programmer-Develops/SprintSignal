@@ -41,6 +41,10 @@
   }
 }
 
+.spin-icon {
+  animation: spin 0.8s linear infinite;
+}
+
 /* ==================== SIDEBAR ==================== */
 .sidebar-backdrop {
   display: none;
