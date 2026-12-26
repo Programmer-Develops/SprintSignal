@@ -538,7 +538,7 @@ export function buildLocalPulse(board) {
     const breach = wipBreaches[0]
     nextSteps.push({
       id: 'next-wip',
-      priority: priority++,
+      priority,
       action: `Pause pulling new cards until ${breach.listTitle} drops to ${breach.limit} items`,
       rationale: `Currently at ${breach.count}/${breach.limit}; swarm on active work instead of adding parallel WIP.`,
       ownerHint: 'Whole Team',

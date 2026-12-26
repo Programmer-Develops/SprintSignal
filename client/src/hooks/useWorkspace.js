@@ -65,7 +65,7 @@ export function useWorkspace() {
   const [boards, setBoards] = useState([])
   const [activeBoardId, setActiveBoardId] = useState(() => localStorage.getItem(ACTIVE_BOARD_KEY) || '')
   const [loading, setLoading] = useState(true)
-  const [pulseState, setPulseState] = useState({ data: null, loading: false, error: '' })
+  const [pulseState, setPulseState] = useState({ boardId: '', data: null, loading: false, error: '' })
   const [toasts, setToasts] = useState([])
   const toastCounter = useRef(0)
 
@@ -122,8 +122,7 @@ export function useWorkspace() {
     return remoteBoards
   }, [persistOfflineBoards])
 
-  const initialize = useCallback(async () => {
-    setLoading(true)
+  const runBootstrap = useCallback(async () => {
     try {
       const health = await checkHealth()
       setAiEngineInfo(health?.aiEngine || null)
@@ -148,9 +147,21 @@ export function useWorkspace() {
     }
   }, [bootOffline, loadCloudBoards])
 
+  const reconnect = useCallback(async () => {
+    setLoading(true)
+    await runBootstrap()
+  }, [runBootstrap])
+
   useEffect(() => {
-    initialize()
-  }, [initialize])
+    let active = true
+    ;(async () => {
+      if (!active) return
+      await runBootstrap()
+    })()
+    return () => {
+      active = false
+    }
+  }, [runBootstrap])
 
   useEffect(() => {
     if (activeBoardId) {
@@ -173,10 +184,12 @@ export function useWorkspace() {
     [activeBoard],
   )
 
-  // Clear stale pulse report when switching boards
-  useEffect(() => {
-    setPulseState({ data: null, loading: false, error: '' })
-  }, [activeBoard?.id])
+  const activePulseState = useMemo(() => {
+    if (!activeBoard || pulseState.boardId !== activeBoard.id) {
+      return { data: null, loading: false, error: '' }
+    }
+    return pulseState
+  }, [activeBoard, pulseState])
 
   const replaceBoard = useCallback(
     (updatedBoard) => {
@@ -811,16 +824,17 @@ export function useWorkspace() {
   // AI Board Pulse
   const runBoardPulse = useCallback(async () => {
     if (!activeBoard) return null
-    setPulseState((prev) => ({ ...prev, loading: true, error: '' }))
+    const boardId = activeBoard.id
+    setPulseState({ boardId, data: null, loading: true, error: '' })
 
     if (syncMode === 'cloud' && token) {
       try {
-        const result = await generateBoardPulseApi(token, activeBoard.id)
-        setPulseState({ data: result, loading: false, error: '' })
+        const result = await generateBoardPulseApi(token, boardId)
+        setPulseState({ boardId, data: result, loading: false, error: '' })
         return result
       } catch (err) {
         if (!err.isNetworkError) {
-          setPulseState({ data: null, loading: false, error: err.message })
+          setPulseState({ boardId, data: null, loading: false, error: err.message })
           pushToast(err.message, 'error')
           return null
         }
@@ -828,7 +842,7 @@ export function useWorkspace() {
     }
 
     const localResult = buildLocalPulse(activeBoard)
-    setPulseState({ data: localResult, loading: false, error: '' })
+    setPulseState({ boardId, data: localResult, loading: false, error: '' })
     return localResult
   }, [activeBoard, pushToast, syncMode, token])
 
@@ -843,11 +857,11 @@ export function useWorkspace() {
     setActiveBoardId,
     currentRole,
     riskAnalysis,
-    pulseState,
+    pulseState: activePulseState,
     toasts,
     pushToast,
     dismissToast,
-    reconnect: initialize,
+    reconnect,
     switchDemoRole,
     signIn,
     register,

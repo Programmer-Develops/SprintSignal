@@ -1,8 +1,6 @@
 import BoardPage from './pages/BoardPage'
 import './App.css'
 
-function App() {
+export default function App() {
   return <BoardPage />
 }
-
-export default App

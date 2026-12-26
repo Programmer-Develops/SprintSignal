@@ -1,223 +1,376 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
   closestCorners,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { arrayMove } from '@dnd-kit/sortable'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { Eye, Plus } from 'lucide-react'
+import { useWorkspace } from '../hooks/useWorkspace'
+import { canEditCards, canManageLists } from '../utils/permissions'
+import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import BoardHeader from '../components/BoardHeader'
+import FilterBar from '../components/FilterBar'
 import ListColumn from '../components/ListColumn'
+import { TaskCardPreview } from '../components/TaskCard'
 import TaskModal from '../components/TaskModal'
+import ToastStack from '../components/ToastStack'
 
-const STORAGE_KEY = 'sprintsignal-board'
-
-const seedBoard = {
-  id: 'product-roadmap',
-  title: 'Sprint Planning',
-  lists: [
-    {
-      id: 'backlog',
-      title: 'Backlog',
-      cards: [
-        { id: 'card-1', title: 'Research competitor onboarding', description: 'Review the first-run experience across leading tools.', labels: ['Research'], due: 'Jan 16', assignee: 'AM' },
-        { id: 'card-2', title: 'Define analytics events', description: 'Document the key activation and retention events.', labels: ['Planning'], due: 'Jan 18', assignee: 'SK' },
-      ],
-    },
-    {
-      id: 'progress',
-      title: 'In Progress',
-      cards: [
-        { id: 'card-3', title: 'Build drag-and-drop board', description: 'Support moving cards between lists and reordering.', labels: ['Development'], due: 'Today', assignee: 'SP' },
-        { id: 'card-4', title: 'Create empty and error states', description: 'Ensure data-driven screens have clear feedback.', labels: ['UX'], due: 'Jan 17', assignee: 'JL' },
-      ],
-    },
-    {
-      id: 'review',
-      title: 'Review',
-      cards: [
-        { id: 'card-5', title: 'Responsive board layout', description: 'Verify the board works on tablet and mobile.', labels: ['Design'], due: 'Jan 19', assignee: 'AM' },
-      ],
-    },
-    {
-      id: 'done',
-      title: 'Done',
-      cards: [
-        { id: 'card-6', title: 'Set up project structure', description: 'Create the React and Express application foundation.', labels: ['Setup'], due: 'Jan 12', assignee: 'SP' },
-        { id: 'card-7', title: 'Create MongoDB board model', description: 'Model boards, lists, cards, and card metadata.', labels: ['Backend'], due: 'Jan 13', assignee: 'SK' },
-      ],
-    },
-  ],
-}
-
-function loadBoard() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : seedBoard
-  } catch {
-    return seedBoard
-  }
-}
+const THEME_KEY = 'sprintsignal_theme'
 
 export default function BoardPage() {
-  const [board, setBoard] = useState(loadBoard)
-  const [activeCard, setActiveCard] = useState(null)
-  const [modal, setModal] = useState(null)
-  const [error, setError] = useState('')
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const ws = useWorkspace()
+  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'light')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [pulseOpen, setPulseOpen] = useState(false)
+  const [cardModal, setCardModal] = useState(null)
+  const [activeDragCard, setActiveDragCard] = useState(null)
+  const [addingList, setAddingList] = useState(false)
+  const [newListTitle, setNewListTitle] = useState('')
+  const [newListStage, setNewListStage] = useState('active')
+  const [newListWip, setNewListWip] = useState('')
+
+  const [filters, setFilters] = useState({
+    query: '',
+    signal: 'all',
+    assignee: 'all',
+    priority: 'all',
+  })
+
+  const cardNodeRefs = useRef(new Map())
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(board))
-  }, [board])
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem(THEME_KEY, theme)
+  }, [theme])
 
-  const cardCount = useMemo(
-    () => board.lists.reduce((count, list) => count + list.cards.length, 0),
-    [board.lists],
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
-  function saveCard(listId, card) {
-    setBoard((current) => ({
-      ...current,
-      lists: current.lists.map((list) => {
-        if (list.id !== listId) return list
-        const exists = list.cards.some((item) => item.id === card.id)
-        return {
-          ...list,
-          cards: exists
-            ? list.cards.map((item) => (item.id === card.id ? card : item))
-            : [...list.cards, card],
+  const registerCardRef = useCallback((cardId, node) => {
+    if (node) cardNodeRefs.current.set(cardId, node)
+    else cardNodeRefs.current.delete(cardId)
+  }, [])
+
+  const editableCards = canEditCards(ws.currentRole)
+  const manageableLists = canManageLists(ws.currentRole)
+
+  const cardMatchesFilters = useCallback(
+    (card) => {
+      const sig = ws.riskAnalysis?.cardSignals?.[card.id]
+      if (filters.query.trim()) {
+        const q = filters.query.trim().toLowerCase()
+        const hay = `${card.key} ${card.title} ${card.description} ${card.blockerReason} ${(card.labels || []).join(' ')}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      if (filters.signal === 'risk') {
+        if (!sig || (sig.level !== 'critical' && sig.level !== 'warning')) return false
+      } else if (filters.signal === 'overdue') {
+        if (!sig || sig.daysOverdue <= 0) return false
+      } else if (filters.signal === 'mine') {
+        if ((card.assigneeEmail || '').toLowerCase() !== (ws.user?.email || '').toLowerCase()) {
+          return false
         }
-      }),
-    }))
-    setModal(null)
-  }
+      }
+      if (filters.assignee !== 'all') {
+        if (filters.assignee === 'unassigned') {
+          if (card.assigneeEmail) return false
+        } else if ((card.assigneeEmail || '').toLowerCase() !== filters.assignee) {
+          return false
+        }
+      }
+      if (filters.priority !== 'all' && card.priority !== filters.priority) return false
+      return true
+    },
+    [filters, ws.riskAnalysis?.cardSignals, ws.user?.email],
+  )
 
-  function deleteCard(listId, cardId) {
-    setBoard((current) => ({
-      ...current,
-      lists: current.lists.map((list) =>
-        list.id === listId
-          ? { ...list, cards: list.cards.filter((card) => card.id !== cardId) }
-          : list,
-      ),
+  const filteredLists = useMemo(() => {
+    if (!ws.activeBoard) return []
+    return ws.activeBoard.lists.map((list) => ({
+      list,
+      visibleCards: list.cards.filter(cardMatchesFilters),
     }))
-    setModal(null)
-  }
+  }, [cardMatchesFilters, ws.activeBoard])
 
-  function addList(title) {
-    const cleanTitle = title.trim()
-    if (!cleanTitle) {
-      setError('List name is required.')
-      return
-    }
-    setBoard((current) => ({
-      ...current,
-      lists: [...current.lists, { id: `list-${Date.now()}`, title: cleanTitle, cards: [] }],
-    }))
-  }
+  const totalCards = useMemo(
+    () => (ws.activeBoard?.lists || []).reduce((sum, l) => sum + l.cards.length, 0),
+    [ws.activeBoard],
+  )
 
-  function findListByCard(cardId) {
-    return board.lists.find((list) => list.cards.some((card) => card.id === cardId))
+  const visibleCardsCount = useMemo(
+    () => filteredLists.reduce((sum, entry) => sum + entry.visibleCards.length, 0),
+    [filteredLists],
+  )
+
+  function findListContainingCard(cardId) {
+    return ws.activeBoard?.lists.find((l) => l.cards.some((c) => c.id === cardId))
   }
 
   function handleDragStart(event) {
-    const card = board.lists.flatMap((list) => list.cards).find((item) => item.id === event.active.id)
-    setActiveCard(card || null)
-  }
-
-  function handleDragOver(event) {
-    const { active, over } = event
-    if (!over) return
-    const source = findListByCard(active.id)
-    const target = board.lists.find((list) => list.id === over.id)
-      || findListByCard(over.id)
-    if (!source || !target || source.id === target.id) return
-
-    setBoard((current) => {
-      const sourceList = current.lists.find((list) => list.id === source.id)
-      const targetList = current.lists.find((list) => list.id === target.id)
-      const cardIndex = sourceList.cards.findIndex((card) => card.id === active.id)
-      const card = sourceList.cards[cardIndex]
-      if (!card) return current
-      const overIndex = targetList.cards.findIndex((item) => item.id === over.id)
-      const insertIndex = overIndex >= 0 ? overIndex : targetList.cards.length
-      return {
-        ...current,
-        lists: current.lists.map((list) => {
-          if (list.id === source.id) return { ...list, cards: list.cards.filter((item) => item.id !== active.id) }
-          if (list.id === target.id) {
-            const cards = [...list.cards]
-            cards.splice(insertIndex, 0, card)
-            return { ...list, cards }
-          }
-          return list
-        }),
-      }
-    })
+    if (!editableCards) return
+    const card = ws.activeBoard?.lists
+      .flatMap((l) => l.cards)
+      .find((c) => c.id === event.active.id)
+    setActiveDragCard(card || null)
   }
 
   function handleDragEnd(event) {
-    setActiveCard(null)
+    setActiveDragCard(null)
+    if (!editableCards) return
     const { active, over } = event
     if (!over) return
-    const source = findListByCard(active.id)
-    if (!source) return
-    const oldIndex = source.cards.findIndex((card) => card.id === active.id)
-    const newIndex = source.cards.findIndex((card) => card.id === over.id)
-    if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
-      setBoard((current) => ({
-        ...current,
-        lists: current.lists.map((list) =>
-          list.id === source.id
-            ? { ...list, cards: arrayMove(list.cards, oldIndex, newIndex) }
-            : list,
-        ),
-      }))
+
+    const sourceList = findListContainingCard(active.id)
+    if (!sourceList) return
+
+    const overIsList = ws.activeBoard.lists.find((l) => l.id === over.id)
+    const targetList = overIsList || findListContainingCard(over.id)
+    if (!targetList) return
+
+    const oldIndex = sourceList.cards.findIndex((c) => c.id === active.id)
+    let targetIndex
+    if (overIsList) {
+      targetIndex = targetList.cards.length
+    } else {
+      const overIdx = targetList.cards.findIndex((c) => c.id === over.id)
+      targetIndex = overIdx >= 0 ? overIdx : targetList.cards.length
+    }
+
+    if (sourceList.id === targetList.id && oldIndex === targetIndex) return
+
+    ws.moveCard({
+      cardId: active.id,
+      targetListId: targetList.id,
+      targetIndex,
+    })
+  }
+
+  async function handleAddListSubmit(e) {
+    e.preventDefault()
+    if (!newListTitle.trim()) return
+    const ok = await ws.addList({
+      title: newListTitle.trim(),
+      stage: newListStage,
+      wipLimit: newListWip.trim() ? Number(newListWip) : null,
+    })
+    if (ok) {
+      setNewListTitle('')
+      setNewListStage('active')
+      setNewListWip('')
+      setAddingList(false)
     }
   }
 
+  function handleTogglePulse() {
+    setPulseOpen((prev) => {
+      const next = !prev
+      if (next && !ws.pulseState.data && !ws.pulseState.loading) {
+        ws.runBoardPulse()
+      }
+      return next
+    })
+  }
+
+  if (ws.loading) {
+    return (
+      <div className="workspace-loading">
+        <div className="loading-card">
+          <div className="loading-spinner" />
+          <div style={{ textAlign: 'center' }}>
+            <strong style={{ display: 'block', fontSize: 15 }}>Loading SprintSignal</strong>
+            <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+              Connecting to workspace & computing sprint risk signals...
+            </span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <main className="app-shell">
-      <BoardHeader
-        title={board.title}
-        cardCount={cardCount}
-        onAddCard={() => setModal({ mode: 'create', listId: board.lists[0]?.id })}
+    <div className="workspace-shell">
+      <WorkspaceSidebar
+        boards={ws.boards}
+        activeBoardId={ws.activeBoard?.id}
+        activeRisk={ws.riskAnalysis}
+        syncMode={ws.syncMode}
+        isOpen={sidebarOpen}
+        onCloseMobile={() => setSidebarOpen(false)}
+        onSelectBoard={ws.setActiveBoardId}
+        onCreateBoard={ws.createBoard}
+        onReconnect={ws.reconnect}
       />
-      {error && <div className="global-error" role="alert">{error}<button onClick={() => setError('')}>Dismiss</button></div>}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-        onDragCancel={() => setActiveCard(null)}
-      >
-        <section className="board" aria-label={`${board.title} board`}>
-          {board.lists.map((list) => (
-            <ListColumn
-              key={list.id}
-              list={list}
-              onAddCard={() => setModal({ mode: 'create', listId: list.id })}
-              onEditCard={(card) => setModal({ mode: 'edit', listId: list.id, card })}
-            />
-          ))}
-          <button className="add-list" type="button" onClick={() => {
-            const title = window.prompt('List name')
-            if (title) addList(title)
-          }}>+ Add another list</button>
-        </section>
-        <DragOverlay>{activeCard ? <div className="drag-card">{activeCard.title}</div> : null}</DragOverlay>
-      </DndContext>
-      {modal && (
+
+      <main className="workspace-main">
+        <BoardHeader
+          board={ws.activeBoard}
+          user={ws.user}
+          currentRole={ws.currentRole}
+          riskHealth={ws.riskAnalysis?.health}
+          theme={theme}
+          pulseOpen={pulseOpen}
+          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          onOpenMobileSidebar={() => setSidebarOpen(true)}
+          onTogglePulse={handleTogglePulse}
+          onOpenTeamModal={() => ws.pushToast('Team & Access panel coming next', 'info')}
+          onOpenAuthModal={() => ws.pushToast('Auth panel coming next', 'info')}
+          onOpenSettingsModal={() => ws.pushToast('Board settings panel coming next', 'info')}
+          onSwitchDemoRole={ws.switchDemoRole}
+        />
+
+        {ws.currentRole === 'viewer' && (
+          <div className="viewer-banner" role="status">
+            <div className="viewer-banner-left">
+              <Eye size={14} />
+              <span>
+                Read-only Viewer mode — drag-and-drop and card edits are locked by RBAC. You can still inspect tasks and run Board Pulse.
+              </span>
+            </div>
+            <div className="viewer-banner-actions">
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => ws.switchDemoRole('member')}>
+                Switch to Member
+              </button>
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => ws.switchDemoRole('owner')}>
+                Switch to Owner
+              </button>
+            </div>
+          </div>
+        )}
+
+        <FilterBar
+          filters={filters}
+          onChange={setFilters}
+          members={ws.activeBoard?.members || []}
+          riskCounts={{
+            atRisk: ws.riskAnalysis?.health?.metrics?.atRisk || 0,
+          }}
+          visibleCount={visibleCardsCount}
+          totalCount={totalCards}
+          canCreateCard={editableCards}
+          onQuickAddCard={() =>
+            setCardModal({
+              mode: 'create',
+              listId: ws.activeBoard?.lists?.[0]?.id || '',
+            })
+          }
+        />
+
+        <div className="board-workspace-area">
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onDragCancel={() => setActiveDragCard(null)}
+          >
+            <section className="board-canvas" aria-label={`${ws.activeBoard?.title || 'Sprint'} kanban board`}>
+              {filteredLists.map(({ list, visibleCards }) => (
+                <ListColumn
+                  key={list.id}
+                  list={list}
+                  visibleCards={visibleCards}
+                  cardSignals={ws.riskAnalysis?.cardSignals}
+                  canEditCards={editableCards}
+                  canManageLists={manageableLists}
+                  spotlightCardId={null}
+                  onAddCard={(listId) => setCardModal({ mode: 'create', listId })}
+                  onOpenCard={(listId, card) => setCardModal({ mode: 'edit', listId, card })}
+                  onUpdateList={ws.updateList}
+                  onDeleteList={ws.deleteList}
+                  registerCardRef={registerCardRef}
+                />
+              ))}
+
+              {manageableLists && (
+                <div className="add-list-card">
+                  {!addingList ? (
+                    <button type="button" className="add-list-trigger" onClick={() => setAddingList(true)}>
+                      <Plus size={15} />
+                      Add list
+                    </button>
+                  ) : (
+                    <form className="add-list-form" onSubmit={handleAddListSubmit}>
+                      <input
+                        autoFocus
+                        placeholder="List name (e.g. QA Blocked)"
+                        value={newListTitle}
+                        onChange={(e) => setNewListTitle(e.target.value)}
+                        maxLength={60}
+                      />
+                      <div className="add-list-row">
+                        <select value={newListStage} onChange={(e) => setNewListStage(e.target.value)}>
+                          <option value="backlog">Backlog</option>
+                          <option value="active">Active</option>
+                          <option value="review">Review</option>
+                          <option value="done">Done</option>
+                        </select>
+                        <input
+                          type="number"
+                          min="1"
+                          max="20"
+                          placeholder="WIP"
+                          value={newListWip}
+                          onChange={(e) => setNewListWip(e.target.value)}
+                          title="Optional WIP limit"
+                        />
+                      </div>
+                      <div className="inline-create-actions">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost"
+                          onClick={() => {
+                            setAddingList(false)
+                            setNewListTitle('')
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button type="submit" className="btn btn-sm btn-primary" disabled={!newListTitle.trim()}>
+                          Add list
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <DragOverlay>
+              {activeDragCard ? (
+                <div className="task-card drag-overlay-card">
+                  <TaskCardPreview
+                    card={activeDragCard}
+                    signalMeta={ws.riskAnalysis?.cardSignals?.[activeDragCard.id]}
+                  />
+                </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+        </div>
+      </main>
+
+      {cardModal && ws.activeBoard && (
         <TaskModal
-          modal={modal}
-          onClose={() => setModal(null)}
-          onSave={(card) => saveCard(modal.listId, card)}
-          onDelete={(cardId) => deleteCard(modal.listId, cardId)}
+          modal={cardModal}
+          board={ws.activeBoard}
+          signalMeta={cardModal.card ? ws.riskAnalysis?.cardSignals?.[cardModal.card.id] : null}
+          canEdit={editableCards}
+          onClose={() => setCardModal(null)}
+          onCreate={ws.createCard}
+          onUpdate={ws.updateCard}
+          onDelete={ws.deleteCard}
+          onAddComment={ws.addComment}
         />
       )}
-    </main>
+
+      <ToastStack toasts={ws.toasts} onDismiss={ws.dismissToast} />
+    </div>
   )
 }
