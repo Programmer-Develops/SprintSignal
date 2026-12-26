@@ -50,12 +50,19 @@ export default function BoardPage() {
   })
 
   const cardNodeRefs = useRef(new Map())
+  const boardCanvasRef = useRef(null)
   const spotlightTimerRef = useRef(null)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem(THEME_KEY, theme)
   }, [theme])
+
+  useEffect(() => {
+    if (boardCanvasRef.current) {
+      boardCanvasRef.current.scrollLeft = 0
+    }
+  }, [ws.activeBoard?.id])
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -249,6 +256,7 @@ export default function BoardPage() {
         activeBoardId={ws.activeBoard?.id}
         activeRisk={ws.riskAnalysis}
         syncMode={ws.syncMode}
+        canCreateBoard={ws.currentRole !== 'viewer'}
         isOpen={sidebarOpen}
         onCloseMobile={() => setSidebarOpen(false)}
         onSelectBoard={ws.setActiveBoardId}
@@ -318,7 +326,11 @@ export default function BoardPage() {
             onDragEnd={handleDragEnd}
             onDragCancel={() => setActiveDragCard(null)}
           >
-            <section className="board-canvas" aria-label={`${ws.activeBoard?.title || 'Sprint'} kanban board`}>
+            <section
+              ref={boardCanvasRef}
+              className="board-canvas"
+              aria-label={`${ws.activeBoard?.title || 'Sprint'} kanban board`}
+            >
               {filteredLists.map(({ list, visibleCards }) => (
                 <ListColumn
                   key={list.id}

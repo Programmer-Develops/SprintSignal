@@ -342,7 +342,7 @@ export default function TaskModal({
                       onClick={() => toggleDependency(dep.id)}
                     >
                       <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{dep.key}</span>
-                      <span>{dep.title.slice(0, 32)}{dep.title.length > 32 ? '…' : ''}</span>
+                      <span>{dep.title.slice(0, 52)}{dep.title.length > 52 ? '…' : ''}</span>
                     </button>
                   )
                 })}

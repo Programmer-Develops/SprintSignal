@@ -76,35 +76,21 @@ export default function TeamAccessModal({
               <span className="field-label">Invite teammate to board</span>
               <div className="invite-form-grid">
                 <input
+                  className="invite-input"
                   placeholder="Full name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  style={{
-                    height: 34,
-                    padding: '0 10px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
-                    background: 'var(--bg-input)',
-                    fontSize: 12.5,
-                  }}
                 />
                 <input
+                  className="invite-input"
                   type="email"
-                  placeholder="teammate@company.com"
+                  placeholder="name@team.dev"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  style={{
-                    height: 34,
-                    padding: '0 10px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border)',
-                    background: 'var(--bg-input)',
-                    fontSize: 12.5,
-                  }}
                 />
                 <select
-                  className="role-select"
-                  style={{ height: 34 }}
+                  className="invite-input"
+                  style={{ fontWeight: 700, padding: '0 8px' }}
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   aria-label="Invited member role"
@@ -113,7 +99,7 @@ export default function TeamAccessModal({
                   <option value="viewer">Viewer</option>
                   <option value="owner">Owner</option>
                 </select>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                <button type="submit" className="btn btn-primary" style={{ height: 36 }} disabled={submitting}>
                   <UserPlus size={14} />
                   Add
                 </button>
@@ -144,9 +130,9 @@ export default function TeamAccessModal({
                       </span>
                       <div>
                         <strong>
-                          {member.name}{' '}
+                          <span>{member.name}</span>
                           {isSelf && (
-                            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--accent)' }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)', display: 'inline' }}>
                               (You)
                             </span>
                           )}

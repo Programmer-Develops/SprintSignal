@@ -63,7 +63,7 @@ export function TaskCardPreview({ card, signalMeta }) {
 
       {showBlockerNote && (
         <div className={`card-blocker-note ${card.status === 'at_risk' ? 'warning-note' : ''}`}>
-          {card.blockerReason}
+          <span>{card.blockerReason}</span>
         </div>
       )}
 
@@ -194,7 +194,7 @@ export default function TaskCard({
 
           {level !== 'done' && (card.status === 'blocked' || card.status === 'at_risk') && card.blockerReason && (
             <div className={`card-blocker-note ${card.status === 'at_risk' ? 'warning-note' : ''}`}>
-              {card.blockerReason}
+              <span>{card.blockerReason}</span>
             </div>
           )}
 

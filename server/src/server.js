@@ -23,10 +23,17 @@ const allowedOrigins = (process.env.CLIENT_ORIGIN || '*')
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      const isLocalDevOrigin =
+        process.env.NODE_ENV !== 'production' &&
+        typeof origin === 'string' &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+
+      if (!origin || isLocalDevOrigin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
         return callback(null, true)
       }
-      return callback(new Error('CORS origin not allowed'))
+      const err = new Error('CORS origin not allowed')
+      err.status = 403
+      return callback(err)
     },
     credentials: true,
   }),

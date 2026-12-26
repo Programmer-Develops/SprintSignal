@@ -7,6 +7,7 @@ export default function WorkspaceSidebar({
   activeBoardId,
   activeRisk,
   syncMode,
+  canCreateBoard,
   isOpen,
   onCloseMobile,
   onSelectBoard,
@@ -62,15 +63,17 @@ export default function WorkspaceSidebar({
         <div className="sidebar-section">
           <div className="sidebar-section-header">
             <span>Sprint Boards ({boards.length})</span>
-            <button
-              type="button"
-              className="icon-btn sm"
-              title="Create new board"
-              aria-label="Create new board"
-              onClick={() => setCreating((v) => !v)}
-            >
-              <Plus size={15} />
-            </button>
+            {canCreateBoard && (
+              <button
+                type="button"
+                className="icon-btn sm"
+                title="Create new board"
+                aria-label="Create new board"
+                onClick={() => setCreating((v) => !v)}
+              >
+                <Plus size={15} />
+              </button>
+            )}
           </div>
 
           {creating && (

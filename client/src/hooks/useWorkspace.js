@@ -68,6 +68,7 @@ export function useWorkspace() {
   const [pulseState, setPulseState] = useState({ boardId: '', data: null, loading: false, error: '' })
   const [toasts, setToasts] = useState([])
   const toastCounter = useRef(0)
+  const bootedRef = useRef(false)
 
   const pushToast = useCallback((message, tone = 'info') => {
     const id = `toast-${Date.now()}-${++toastCounter.current}`
@@ -153,14 +154,9 @@ export function useWorkspace() {
   }, [runBootstrap])
 
   useEffect(() => {
-    let active = true
-    ;(async () => {
-      if (!active) return
-      await runBootstrap()
-    })()
-    return () => {
-      active = false
-    }
+    if (bootedRef.current) return
+    bootedRef.current = true
+    runBootstrap()
   }, [runBootstrap])
 
   useEffect(() => {
