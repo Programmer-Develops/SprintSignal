@@ -126,7 +126,7 @@ export function useWorkspace() {
 
   const runBootstrap = useCallback(async () => {
     try {
-      const health = await checkHealth()
+      const health = await checkHealth(5000)
       setAiEngineInfo(health?.aiEngine || null)
 
       const savedSession = readJson(SESSION_KEY)
@@ -145,9 +145,32 @@ export function useWorkspace() {
       await loadCloudBoards(demo.token, demo.user)
       setLoading(false)
     } catch {
-      bootOffline('owner', 'API server offline — running in local demo mode with saved browser persistence.')
+      bootOffline('owner', 'Connecting to cloud server — using local demo workspace while API wakes up.')
+
+      // Render free-tier cold starts can take ~25-40s; silently reconnect once awake
+      checkHealth(45000)
+        .then(async (health) => {
+          setAiEngineInfo(health?.aiEngine || null)
+          const savedSession = readJson(SESSION_KEY)
+          if (savedSession?.token) {
+            try {
+              const me = await fetchCurrentUser(savedSession.token)
+              await loadCloudBoards(savedSession.token, me.user)
+              pushToast('Reconnected to MongoDB cloud workspace', 'success')
+              return
+            } catch {
+              localStorage.removeItem(SESSION_KEY)
+            }
+          }
+          const demo = await demoLogin('owner')
+          await loadCloudBoards(demo.token, demo.user)
+          pushToast('Connected to MongoDB cloud workspace', 'success')
+        })
+        .catch(() => {
+          // Stay cleanly in offline demo mode if API remains unreachable
+        })
     }
-  }, [bootOffline, loadCloudBoards])
+  }, [bootOffline, loadCloudBoards, pushToast])
 
   const reconnect = useCallback(async () => {
     setLoading(true)

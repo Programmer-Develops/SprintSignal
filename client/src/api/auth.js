@@ -1,7 +1,7 @@
 import { apiRequest } from './client'
 
-export function checkHealth() {
-  return apiRequest('/api/health', { timeoutMs: 4000 })
+export function checkHealth(timeoutMs = 5000) {
+  return apiRequest('/api/health', { timeoutMs })
 }
 
 export function demoLogin(role = 'owner') {

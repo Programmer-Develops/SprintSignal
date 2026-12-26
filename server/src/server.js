@@ -51,6 +51,17 @@ app.get('/api/health', (_req, res) => {
   })
 })
 
+if (process.env.SERVE_CLIENT !== 'true') {
+  app.get('/', (_req, res) => {
+    res.json({
+      ok: true,
+      service: 'SprintSignal API',
+      status: 'running',
+      health: '/api/health',
+    })
+  })
+}
+
 app.use('/api/auth', authRoutes)
 app.use('/api/boards', boardRoutes)
 
