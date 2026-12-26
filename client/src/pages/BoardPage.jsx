@@ -19,6 +19,9 @@ import ListColumn from '../components/ListColumn'
 import { TaskCardPreview } from '../components/TaskCard'
 import TaskModal from '../components/TaskModal'
 import BoardPulsePanel from '../components/BoardPulsePanel'
+import TeamAccessModal from '../components/TeamAccessModal'
+import AuthModal from '../components/AuthModal'
+import BoardSettingsModal from '../components/BoardSettingsModal'
 import ToastStack from '../components/ToastStack'
 
 const THEME_KEY = 'sprintsignal_theme'
@@ -28,6 +31,9 @@ export default function BoardPage() {
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'light')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [pulseOpen, setPulseOpen] = useState(false)
+  const [teamModalOpen, setTeamModalOpen] = useState(false)
+  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false)
   const [cardModal, setCardModal] = useState(null)
   const [activeDragCard, setActiveDragCard] = useState(null)
   const [spotlightCardId, setSpotlightCardId] = useState(null)
@@ -261,9 +267,9 @@ export default function BoardPage() {
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
           onOpenMobileSidebar={() => setSidebarOpen(true)}
           onTogglePulse={handleTogglePulse}
-          onOpenTeamModal={() => ws.pushToast('Team & Access panel coming next', 'info')}
-          onOpenAuthModal={() => ws.pushToast('Auth panel coming next', 'info')}
-          onOpenSettingsModal={() => ws.pushToast('Board settings panel coming next', 'info')}
+          onOpenTeamModal={() => setTeamModalOpen(true)}
+          onOpenAuthModal={() => setAuthModalOpen(true)}
+          onOpenSettingsModal={() => setSettingsModalOpen(true)}
           onSwitchDemoRole={ws.switchDemoRole}
         />
 
@@ -422,6 +428,38 @@ export default function BoardPage() {
           onUpdate={ws.updateCard}
           onDelete={ws.deleteCard}
           onAddComment={ws.addComment}
+        />
+      )}
+
+      {teamModalOpen && ws.activeBoard && (
+        <TeamAccessModal
+          board={ws.activeBoard}
+          currentUser={ws.user}
+          currentRole={ws.currentRole}
+          onClose={() => setTeamModalOpen(false)}
+          onInvite={ws.inviteMember}
+          onChangeRole={ws.updateMemberRole}
+          onRemoveMember={ws.removeMember}
+        />
+      )}
+
+      {authModalOpen && (
+        <AuthModal
+          syncMode={ws.syncMode}
+          onClose={() => setAuthModalOpen(false)}
+          onSignIn={ws.signIn}
+          onRegister={ws.register}
+          onSwitchDemoRole={ws.switchDemoRole}
+        />
+      )}
+
+      {settingsModalOpen && ws.activeBoard && (
+        <BoardSettingsModal
+          board={ws.activeBoard}
+          canDelete={ws.boards.length > 1}
+          onClose={() => setSettingsModalOpen(false)}
+          onSave={ws.updateBoardSettings}
+          onDelete={ws.deleteBoard}
         />
       )}
 
