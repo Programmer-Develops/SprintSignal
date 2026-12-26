@@ -4,6 +4,7 @@ import {
   demoLogin,
   fetchCurrentUser,
   loginWithCredentials,
+  loginWithGoogle,
   registerAccount,
 } from '../api/auth'
 import {
@@ -251,6 +252,16 @@ export function useWorkspace() {
       const res = await registerAccount({ name, email, password })
       await loadCloudBoards(res.token, res.user)
       pushToast(`Welcome to SprintSignal, ${res.user.name}!`, 'success')
+      return res.user
+    },
+    [loadCloudBoards, pushToast],
+  )
+
+  const signInWithGoogle = useCallback(
+    async (credential) => {
+      const res = await loginWithGoogle(credential)
+      await loadCloudBoards(res.token, res.user)
+      pushToast(`Signed in with Google as ${res.user.name}`, 'success')
       return res.user
     },
     [loadCloudBoards, pushToast],
@@ -861,6 +872,7 @@ export function useWorkspace() {
     switchDemoRole,
     signIn,
     register,
+    signInWithGoogle,
     createBoard,
     updateBoardSettings,
     deleteBoard,

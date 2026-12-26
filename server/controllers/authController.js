@@ -14,6 +14,73 @@ function pickAvatarColor(email = '') {
   return AVATAR_PALETTE[Math.abs(hash)]
 }
 
+async function provisionStarterBoardIfNeeded(user) {
+  const email = user.email.toLowerCase()
+
+  // Attach userId to any boards where this email was already invited
+  await Board.updateMany(
+    { 'members.email': email },
+    {
+      $set: {
+        'members.$.userId': user._id,
+        'members.$.name': user.name,
+        'members.$.initials': user.initials,
+        'members.$.avatarColor': user.avatarColor,
+      },
+    },
+  )
+
+  const memberCount = await Board.countDocuments({
+    $or: [{ 'members.userId': user._id }, { 'members.email': email }],
+  })
+  if (memberCount > 0) return
+
+  await Board.create({
+    title: `${user.name.split(' ')[0]}'s Sprint Board`,
+    description: 'Personal workspace board created on sign-up.',
+    sprintGoal: 'Organize active sprint deliverables and surface blockers early.',
+    prefix: 'SP',
+    nextCardNumber: 102,
+    members: [
+      {
+        userId: user._id,
+        name: user.name,
+        email: user.email,
+        initials: user.initials,
+        avatarColor: user.avatarColor,
+        role: 'owner',
+      },
+    ],
+    lists: [
+      { id: `list-backlog-${Date.now()}`, title: 'Backlog', stage: 'backlog', wipLimit: null, cards: [] },
+      {
+        id: `list-active-${Date.now()}`,
+        title: 'In Progress',
+        stage: 'active',
+        wipLimit: 3,
+        cards: [
+          {
+            id: `card-welcome-${Date.now()}`,
+            key: 'SP-101',
+            title: 'Define sprint priorities & invite teammates',
+            description: 'Use Team & Access in the header to invite Members or Viewers, then run Board Pulse.',
+            priority: 'medium',
+            labels: ['Planning'],
+            assigneeEmail: user.email,
+            assigneeName: user.name,
+            assigneeInitials: user.initials,
+            assigneeColor: user.avatarColor,
+            status: 'on_track',
+            createdBy: user.name,
+          },
+        ],
+      },
+      { id: `list-review-${Date.now()}`, title: 'In Review', stage: 'review', wipLimit: 2, cards: [] },
+      { id: `list-done-${Date.now()}`, title: 'Done', stage: 'done', wipLimit: null, cards: [] },
+    ],
+  })
+}
+
 export async function register(req, res) {
   const name = req.body.name?.trim()
   const email = req.body.email?.trim().toLowerCase()
@@ -39,73 +106,12 @@ export async function register(req, res) {
     name,
     email,
     passwordHash,
+    authProvider: 'local',
     initials: deriveInitials(name),
     avatarColor: pickAvatarColor(email),
   })
 
-  // Attach userId to any boards where this email was already invited
-  await Board.updateMany(
-    { 'members.email': email },
-    {
-      $set: {
-        'members.$.userId': user._id,
-        'members.$.name': user.name,
-        'members.$.initials': user.initials,
-        'members.$.avatarColor': user.avatarColor,
-      },
-    },
-  )
-
-  // Give newly registered users a clean starter board if they aren't on any board yet
-  const memberCount = await Board.countDocuments({
-    $or: [{ 'members.userId': user._id }, { 'members.email': email }],
-  })
-  if (memberCount === 0) {
-    await Board.create({
-      title: `${user.name.split(' ')[0]}'s Sprint Board`,
-      description: 'Personal workspace board created on sign-up.',
-      sprintGoal: 'Organize active sprint deliverables and surface blockers early.',
-      prefix: 'SP',
-      nextCardNumber: 102,
-      members: [
-        {
-          userId: user._id,
-          name: user.name,
-          email: user.email,
-          initials: user.initials,
-          avatarColor: user.avatarColor,
-          role: 'owner',
-        },
-      ],
-      lists: [
-        { id: `list-backlog-${Date.now()}`, title: 'Backlog', stage: 'backlog', wipLimit: null, cards: [] },
-        {
-          id: `list-active-${Date.now()}`,
-          title: 'In Progress',
-          stage: 'active',
-          wipLimit: 3,
-          cards: [
-            {
-              id: `card-welcome-${Date.now()}`,
-              key: 'SP-101',
-              title: 'Define sprint priorities & invite teammates',
-              description: 'Use Team & Access in the header to invite Members or Viewers, then run Board Pulse.',
-              priority: 'medium',
-              labels: ['Planning'],
-              assigneeEmail: user.email,
-              assigneeName: user.name,
-              assigneeInitials: user.initials,
-              assigneeColor: user.avatarColor,
-              status: 'on_track',
-              createdBy: user.name,
-            },
-          ],
-        },
-        { id: `list-review-${Date.now()}`, title: 'In Review', stage: 'review', wipLimit: 2, cards: [] },
-        { id: `list-done-${Date.now()}`, title: 'Done', stage: 'done', wipLimit: null, cards: [] },
-      ],
-    })
-  }
+  await provisionStarterBoardIfNeeded(user)
 
   const token = signToken(user)
   res.status(201).json({
@@ -127,11 +133,72 @@ export async function login(req, res) {
   if (!user) {
     return res.status(401).json({ message: 'Invalid email or password.' })
   }
+  if (!user.passwordHash) {
+    return res.status(401).json({ message: 'This account uses Google Sign-In. Please continue with Google.' })
+  }
 
   const matches = await bcrypt.compare(password, user.passwordHash)
   if (!matches) {
     return res.status(401).json({ message: 'Invalid email or password.' })
   }
+
+  const token = signToken(user)
+  res.json({
+    token,
+    user: user.toJSON(),
+    roleMatrix: ROLE_MATRIX,
+  })
+}
+
+export async function googleLogin(req, res) {
+  const credential = req.body.credential?.trim()
+  const expectedClientId = process.env.GOOGLE_CLIENT_ID?.trim()
+
+  if (!expectedClientId) {
+    return res.status(503).json({
+      code: 'GOOGLE_AUTH_UNCONFIGURED',
+      message: 'Google Sign-In is not configured on the server yet (set GOOGLE_CLIENT_ID).',
+    })
+  }
+  if (!credential) {
+    return res.status(400).json({ message: 'Google ID token credential is required.' })
+  }
+
+  const verifyUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+  const response = await fetch(verifyUrl)
+  if (!response.ok) {
+    return res.status(401).json({ message: 'Google token verification failed. Please try again.' })
+  }
+
+  const payload = await response.json()
+  if (payload.aud !== expectedClientId) {
+    return res.status(401).json({ message: 'Google token audience mismatch.' })
+  }
+  if (payload.email_verified !== 'true' && payload.email_verified !== true) {
+    return res.status(401).json({ message: 'Google account email must be verified.' })
+  }
+
+  const email = (payload.email || '').toLowerCase().trim()
+  const name = (payload.name || email.split('@')[0]).trim()
+  const googleId = payload.sub
+
+  let user = await User.findOne({ $or: [{ googleId }, { email }] })
+  if (!user) {
+    user = await User.create({
+      name,
+      email,
+      passwordHash: '',
+      authProvider: 'google',
+      googleId,
+      initials: deriveInitials(name),
+      avatarColor: pickAvatarColor(email),
+    })
+  } else if (!user.googleId) {
+    user.googleId = googleId
+    await user.save()
+  }
+
+  await provisionStarterBoardIfNeeded(user)
 
   const token = signToken(user)
   res.json({

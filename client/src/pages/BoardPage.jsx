@@ -458,9 +458,11 @@ export default function BoardPage() {
       {authModalOpen && (
         <AuthModal
           syncMode={ws.syncMode}
+          theme={theme}
           onClose={() => setAuthModalOpen(false)}
           onSignIn={ws.signIn}
           onRegister={ws.register}
+          onGoogleSignIn={ws.signInWithGoogle}
           onSwitchDemoRole={ws.switchDemoRole}
         />
       )}

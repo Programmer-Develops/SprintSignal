@@ -1,12 +1,63 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Lock, X } from 'lucide-react'
 import { DEMO_PERSONAS } from '../utils/seedData'
 
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim()
+
+function GoogleMark() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.28a12 12 0 0 0 0 10.78l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95Z"
+      />
+    </svg>
+  )
+}
+
+function loadGoogleIdentityScript() {
+  if (typeof window === 'undefined') return Promise.reject(new Error('No window'))
+  if (window.google?.accounts?.id) return Promise.resolve(window.google)
+
+  const existing = document.querySelector('script[data-google-gsi="true"]')
+  if (existing) {
+    return new Promise((resolve, reject) => {
+      existing.addEventListener('load', () => resolve(window.google))
+      existing.addEventListener('error', () => reject(new Error('Failed to load Google script')))
+    })
+  }
+
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = 'https://accounts.google.com/gsi/client'
+    script.async = true
+    script.defer = true
+    script.dataset.googleGsi = 'true'
+    script.onload = () => resolve(window.google)
+    script.onerror = () => reject(new Error('Failed to load Google Sign-In script'))
+    document.head.appendChild(script)
+  })
+}
+
 export default function AuthModal({
   syncMode,
+  theme,
   onClose,
   onSignIn,
   onRegister,
+  onGoogleSignIn,
   onSwitchDemoRole,
 }) {
   const [tab, setTab] = useState('login')
@@ -14,7 +65,9 @@ export default function AuthModal({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [googleReady, setGoogleReady] = useState(false)
   const [error, setError] = useState('')
+  const googleBtnContainerRef = useRef(null)
 
   useEffect(() => {
     function onKeyDown(e) {
@@ -23,6 +76,49 @@ export default function AuthModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || syncMode !== 'cloud') return
+    let cancelled = false
+
+    loadGoogleIdentityScript()
+      .then((google) => {
+        if (cancelled || !google?.accounts?.id || !googleBtnContainerRef.current) return
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: async (response) => {
+            if (!response?.credential) return
+            setError('')
+            setLoading(true)
+            try {
+              await onGoogleSignIn(response.credential)
+              onClose()
+            } catch (err) {
+              setError(err.message || 'Google Sign-In failed.')
+            } finally {
+              setLoading(false)
+            }
+          },
+        })
+        googleBtnContainerRef.current.innerHTML = ''
+        google.accounts.id.renderButton(googleBtnContainerRef.current, {
+          type: 'standard',
+          theme: theme === 'dark' ? 'filled_black' : 'outline',
+          size: 'large',
+          text: 'continue_with',
+          shape: 'rectangular',
+          width: googleBtnContainerRef.current.offsetWidth || 414,
+        })
+        setGoogleReady(true)
+      })
+      .catch(() => {
+        if (!cancelled) setGoogleReady(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [onClose, onGoogleSignIn, syncMode, theme])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -44,6 +140,16 @@ export default function AuthModal({
     } finally {
       setLoading(false)
     }
+  }
+
+  function handleFallbackGoogleClick() {
+    if (syncMode !== 'cloud') {
+      setError('Google Sign-In requires a connected API server. Use a Demo Persona below while offline.')
+      return
+    }
+    setError(
+      'Google Sign-In is ready once VITE_GOOGLE_CLIENT_ID (Vercel) and GOOGLE_CLIENT_ID (Render) are configured.',
+    )
   }
 
   return (
@@ -148,7 +254,32 @@ export default function AuthModal({
             </button>
           </form>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+          <div className="auth-or-divider" role="separator">
+            <span>or</span>
+          </div>
+
+          <div className="google-auth-slot">
+            {GOOGLE_CLIENT_ID && syncMode === 'cloud' && (
+              <div
+                ref={googleBtnContainerRef}
+                className="google-gsi-mount"
+                style={{ display: googleReady ? 'flex' : 'none' }}
+              />
+            )}
+            {(!GOOGLE_CLIENT_ID || !googleReady || syncMode !== 'cloud') && (
+              <button
+                type="button"
+                className="btn-google"
+                disabled={loading}
+                onClick={handleFallbackGoogleClick}
+              >
+                <GoogleMark />
+                <span>Continue with Google</span>
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
             <span className="field-label">Or switch instantly into a seeded demo persona</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {DEMO_PERSONAS.map((persona) => (

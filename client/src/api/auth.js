@@ -25,6 +25,13 @@ export function registerAccount({ name, email, password }) {
   })
 }
 
+export function loginWithGoogle(credential) {
+  return apiRequest('/api/auth/google', {
+    method: 'POST',
+    body: { credential },
+  })
+}
+
 export function fetchCurrentUser(token) {
   return apiRequest('/api/auth/me', { token })
 }
