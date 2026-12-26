@@ -269,13 +269,14 @@ export function analyzeBoardRisks(board, now = new Date()) {
   )
 
   let penalty = 0
-  penalty += blockedCards.length * 18
-  penalty += overdueCards.length * 12
-  penalty += stalledCards.length * 9
-  penalty += wipBreaches.length * 10
-  penalty += overloadedAssignees.length * 7
-  penalty += atRiskCards.length * 6
-  penalty += unassignedActiveCards.length * 5
+  penalty += blockedCards.length * 14
+  penalty += overdueCards.length * 9
+  penalty += stalledCards.length * 7
+  penalty += wipBreaches.length * 8
+  penalty += overloadedAssignees.length * 5
+  penalty += atRiskCards.length * 5
+  penalty += dueSoonCards.length * 3
+  penalty += unassignedActiveCards.length * 4
 
   const score = Math.max(15, Math.min(100, 100 - penalty))
   const status = score >= 80 ? 'healthy' : score >= 55 ? 'attention' : 'at_risk'
