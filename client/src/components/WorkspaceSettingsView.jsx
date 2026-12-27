@@ -156,8 +156,7 @@ export default function WorkspaceSettingsView({
               </div>
             ) : (
               <div className="info-callout">
-                Only project <strong>Owners</strong> can modify project settings or delete boards
-                (enforced via Express RBAC middleware).
+                Only project <strong>Owners</strong> can modify project settings or delete projects.
               </div>
             )}
           </form>
@@ -171,7 +170,7 @@ export default function WorkspaceSettingsView({
                 <Shield size={15} color="var(--signal)" />
                 Members &amp; Role-Based Access ({board.members.length})
               </h3>
-              <p>Server-enforced Owner, Member, and Viewer permissions on {board.title}.</p>
+              <p>Owner, Member, and Viewer permissions on {board.title}.</p>
             </div>
           </div>
 
@@ -282,7 +281,7 @@ export default function WorkspaceSettingsView({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
-              <span className="field-label">RBAC Permission Matrix (API + UI Enforced)</span>
+              <span className="field-label">Permission Matrix</span>
               <table className="permission-table">
                 <thead>
                   <tr>

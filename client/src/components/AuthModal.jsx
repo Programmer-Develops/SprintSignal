@@ -124,7 +124,7 @@ export default function AuthModal({
   async function handleSubmit(e) {
     e.preventDefault()
     if (syncMode !== 'cloud') {
-      setError('Account sign-in requires a connected SprintSignal API server. Use a Demo Persona below while offline.')
+      setError('Unable to reach the sign-in service right now. Try again shortly or explore a sample role below.')
       return
     }
     setError('')
@@ -145,12 +145,10 @@ export default function AuthModal({
 
   function handleFallbackGoogleClick() {
     if (syncMode !== 'cloud') {
-      setError('Google Sign-In requires a connected API server. Use a Demo Persona below while offline.')
+      setError('Unable to reach Google Sign-In right now. Try again shortly or explore a sample role below.')
       return
     }
-    setError(
-      'Google Sign-In is ready once VITE_GOOGLE_CLIENT_ID (Vercel) and GOOGLE_CLIENT_ID (Render) are configured.',
-    )
+    setError('Google Sign-In is not enabled for this workspace yet. Sign in with email and password below.')
   }
 
   return (
@@ -166,7 +164,7 @@ export default function AuthModal({
               <Lock size={17} color="var(--accent)" />
               {tab === 'login' ? 'Sign in to SprintSignal' : 'Create your account'}
             </h2>
-            <p>JWT-authenticated workspace with role-based access control.</p>
+            <p>Access your team boards and workspace roles.</p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
@@ -291,7 +289,7 @@ export default function AuthModal({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-            <span className="field-label">Or switch instantly into a seeded demo persona</span>
+            <span className="field-label">Try a sample workspace role</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
               {DEMO_PERSONAS.map((persona) => (
                 <button

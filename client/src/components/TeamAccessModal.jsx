@@ -108,7 +108,7 @@ export default function TeamAccessModal({
             </form>
           ) : (
             <div className="info-callout">
-              Only board <strong>Owners</strong> can invite teammates or change roles. Server RBAC middleware rejects unauthorized role edits with HTTP 403.
+              Only project <strong>Owners</strong> can invite teammates or change workspace roles.
             </div>
           )}
 
@@ -184,7 +184,7 @@ export default function TeamAccessModal({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span className="field-label">RBAC Permission Matrix (API + UI Enforced)</span>
+            <span className="field-label">Permission Matrix</span>
             <table className="permission-table">
               <thead>
                 <tr>

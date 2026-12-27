@@ -571,7 +571,7 @@ export function buildLocalPulse(board) {
     generatedAt: analysis.nowIso,
     engine: {
       mode: 'deterministic',
-      label: 'Risk Engine · Offline Grounded',
+      label: 'Live Board Analysis',
       model: 'local-risk-engine-v1',
     },
     health: { ...health, headline },

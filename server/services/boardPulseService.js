@@ -7,20 +7,20 @@ export function getConfiguredAiEngine() {
     return {
       mode: 'gemini',
       model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
-      label: 'Gemini AI + Risk Engine',
+      label: 'AI Stand-up Brief',
     }
   }
   if (process.env.OPENAI_API_KEY) {
     return {
       mode: 'openai',
       model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-      label: 'OpenAI + Risk Engine',
+      label: 'AI Stand-up Brief',
     }
   }
   return {
     mode: 'deterministic',
     model: 'local-risk-engine-v1',
-    label: 'Risk Signal Engine · Grounded',
+    label: 'Live Board Analysis',
   }
 }
 
@@ -231,9 +231,8 @@ export async function generateBoardPulse(board) {
       ...fallbackPulse,
       engine: {
         mode: 'deterministic',
-        label: 'Risk Engine · Grounded Fallback',
+        label: 'Live Board Analysis',
         model: 'local-risk-engine-v1',
-        fallbackReason: 'Live LLM temporarily unavailable; generated via deterministic risk engine.',
       },
     }
   }

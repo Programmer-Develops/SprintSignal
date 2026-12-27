@@ -133,8 +133,8 @@ export default function LandingPage() {
               Built to surface sprint signals, not just move cards.
             </h2>
             <p className="section-lead">
-              Every visual indicator and stand-up summary is computed directly from live board
-              state in MongoDB.
+              Every visual indicator and stand-up summary is derived directly from live board
+              activity.
             </p>
 
             <div className="features-grid">
@@ -142,11 +142,11 @@ export default function LandingPage() {
                 <div className="feature-icon-box">
                   <Activity size={16} />
                 </div>
-                <h3>Grounded AI Board Pulse</h3>
+                <h3>Board Pulse</h3>
                 <p>
                   Turns the live board into a structured stand-up update answering what got done,
                   what is blocked or at risk and why, and what to prioritize next. Every insight
-                  cites real card keys that spotlight and open directly on the board.
+                  links directly to the tasks that informed it.
                 </p>
               </article>
 
@@ -190,8 +190,8 @@ export default function LandingPage() {
                 </div>
                 <h3>Role-based permissions</h3>
                 <p>
-                  Owner, Member, and Viewer roles are enforced on both the React workspace and
-                  Express API routes with strict HTTP 403 guards.
+                  Owner, Member, and Viewer roles are enforced on every action so stakeholders stay
+                  informed without accidental board edits.
                 </p>
               </article>
             </div>
@@ -229,7 +229,7 @@ export default function LandingPage() {
                 <h3>Risks surface automatically</h3>
                 <p>
                   If a card is flagged blocked, slips past its deadline, stalls for 3+ days, or
-                  pushes a column over its WIP cap, the Risk Engine flags it immediately.
+                  pushes a column over its WIP cap, SprintSignal highlights it immediately.
                 </p>
               </article>
 
@@ -238,7 +238,7 @@ export default function LandingPage() {
                   <span className="walkthrough-num">STEP 03</span>
                   <span className="walkthrough-stage">Board Pulse</span>
                 </div>
-                <h3>Run grounded stand-up brief</h3>
+                <h3>Review the stand-up brief</h3>
                 <p>
                   Open Board Pulse to review prioritized actions tied to exact task keys. Click any
                   citation to locate the card and unblock it on the spot.
@@ -266,41 +266,40 @@ export default function LandingPage() {
             <div className="security-split">
               <div>
                 <span className="section-kicker">Access control</span>
-                <h2 className="section-heading">Server-enforced permissions by default.</h2>
+                <h2 className="section-heading">Clear permissions across every project.</h2>
                 <p className="section-lead" style={{ marginBottom: 0 }}>
-                  UI controls adapt cleanly to your role, while Express middleware validates every
-                  JWT session and board membership before any write reaches MongoDB.
+                  Workspace controls adapt to each teammate&apos;s role and every update is
+                  authorized before changes are saved.
                 </p>
 
                 <div className="security-points">
                   <div className="security-point">
                     <Lock size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                     <div>
-                      <strong>JWT Authentication + Google Sign-In</strong>
+                      <strong>Secure team authentication</strong>
                       <p>
-                        Bcrypt password hashing, signed Bearer tokens, and server-side Google ID
-                        token verification with automatic starter-board provisioning.
+                        Sign in with email and password or Google, with automatic workspace setup
+                        for invited collaborators.
                       </p>
                     </div>
                   </div>
                   <div className="security-point">
                     <Server size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                     <div>
-                      <strong>Route-level RBAC middleware</strong>
+                      <strong>Strict role enforcement</strong>
                       <p>
-                        Every mutation route checks <code>requireBoardRole</code> on the server.
-                        Unauthorized Viewer writes return structured HTTP 403 responses and roll
-                        back optimistic UI state.
+                        Board settings, list structure, card edits, and member management are
+                        verified per role on every request.
                       </p>
                     </div>
                   </div>
                   <div className="security-point">
                     <AlertOctagon size={16} color="var(--signal)" style={{ flexShrink: 0, marginTop: 2 }} />
                     <div>
-                      <strong>Audit trail & Owner protection</strong>
+                      <strong>Audit trail &amp; Owner safeguards</strong>
                       <p>
-                        Board membership changes, moves, and blocker flags are logged with actor
-                        role attribution, and the last remaining Owner cannot be removed.
+                        Membership updates, stage moves, and blocker flags are logged with role
+                        attribution, and every project retains at least one Owner.
                       </p>
                     </div>
                   </div>
@@ -310,7 +309,7 @@ export default function LandingPage() {
               <div className="rbac-card">
                 <div className="rbac-card-header">
                   <span>Permission Matrix</span>
-                  <span className="rbac-code-pill">requireBoardRole()</span>
+                  <span className="rbac-code-pill">Owner · Member · Viewer</span>
                 </div>
                 <table className="permission-table" style={{ border: 0, borderRadius: 0 }}>
                   <thead>
@@ -361,12 +360,12 @@ export default function LandingPage() {
             <div className="final-cta-box">
               <div>
                 <span className="section-kicker" style={{ marginBottom: 6 }}>
-                  Ready to inspect
+                  Get started
                 </span>
-                <h2>Explore the live SprintSignal workspace.</h2>
+                <h2>Start running calmer, risk-aware sprints.</h2>
                 <p>
-                  Open the pre-seeded workspace with instant Owner, Member, and Viewer switching, or
-                  create your own account to start a fresh sprint board.
+                  Open the workspace to explore live boards across Owner, Member, and Viewer roles,
+                  or create a new account for your team.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -388,7 +387,7 @@ export default function LandingPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             <BrandWordmark size="sm" />
             <span className="footer-copy">
-              Risk-aware Kanban, Grounded Board Pulse &amp; Server-Enforced RBAC.
+              Risk-aware sprint management for small engineering teams.
             </span>
           </div>
           <div className="footer-links">

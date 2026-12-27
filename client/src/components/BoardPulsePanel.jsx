@@ -84,7 +84,7 @@ export default function BoardPulsePanel({
           </h2>
           <div className="pulse-engine-badge">
             <Radio size={11} color="var(--signal)" />
-            <span>{pulse?.engine?.label || 'Grounded Stand-Up Intelligence'}</span>
+            <span>{pulse?.engine?.label || 'Live Board Analysis'}</span>
           </div>
         </div>
 

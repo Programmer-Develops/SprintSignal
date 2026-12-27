@@ -4,7 +4,6 @@ import {
   Bell,
   CheckSquare,
   Plus,
-  RefreshCw,
   Settings,
   X,
 } from 'lucide-react'
@@ -18,14 +17,12 @@ export default function WorkspaceSidebar({
   activeRisk,
   user,
   currentRole,
-  syncMode,
   canCreateBoard,
   isOpen,
   onCloseMobile,
   onSelectView,
   onSelectBoard,
   onCreateBoard,
-  onReconnect,
   onOpenAuthModal,
 }) {
   const [creating, setCreating] = useState(false)
@@ -239,19 +236,6 @@ export default function WorkspaceSidebar({
               </div>
             </div>
           )}
-
-          <div className="sync-pill">
-            <div className="sync-pill-left">
-              <span className={`sync-dot ${syncMode === 'cloud' ? 'cloud' : 'offline'}`} />
-              <span>{syncMode === 'cloud' ? 'MongoDB Synced' : 'Offline Demo'}</span>
-            </div>
-            {syncMode !== 'cloud' && (
-              <button type="button" className="link-btn" onClick={onReconnect} title="Retry server connection">
-                <RefreshCw size={11} style={{ verticalAlign: '-2px', marginRight: 3 }} />
-                Retry
-              </button>
-            )}
-          </div>
 
           <button
             type="button"

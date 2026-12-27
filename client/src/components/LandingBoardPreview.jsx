@@ -140,7 +140,7 @@ export default function LandingBoardPreview() {
               <Activity size={14} color="var(--signal)" />
               Board Pulse
             </span>
-            <span className="preview-pulse-tag">Grounded</span>
+            <span className="preview-pulse-tag">Live</span>
           </div>
 
           <p className="preview-pulse-hint">

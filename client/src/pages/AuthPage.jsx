@@ -140,7 +140,7 @@ export default function AuthPage({ mode = 'login' }) {
 
     if (syncMode !== 'cloud') {
       setError(
-        'Email/password authentication requires a live API connection. Use a seeded Demo Role below to explore immediately while offline.',
+        'Unable to reach the sign-in service right now. Try again shortly or explore a sample role below.',
       )
       return
     }
@@ -170,12 +170,10 @@ export default function AuthPage({ mode = 'login' }) {
 
   function handleFallbackGoogle() {
     if (syncMode !== 'cloud') {
-      setError('Google Sign-In requires a connected API server. Choose a Demo Role below while offline.')
+      setError('Unable to reach Google Sign-In right now. Try again shortly or explore a sample role below.')
       return
     }
-    setError(
-      'Google Sign-In activates automatically once VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID are configured.',
-    )
+    setError('Google Sign-In is not enabled for this workspace yet. Sign in with email and password below.')
   }
 
   return (
@@ -205,8 +203,8 @@ export default function AuthPage({ mode = 'login' }) {
               </h1>
             </div>
             <p>
-              Sign in with your team account or launch directly with a pre-seeded Owner, Member, or
-              Viewer session to evaluate server-enforced RBAC and grounded AI Board Pulse.
+              Sign in with your team account or switch between Owner, Member, and Viewer roles to
+              explore how SprintSignal surfaces blockers and coordinates stand-ups.
             </p>
             <ul className="auth-feature-list">
               <li>
@@ -219,24 +217,18 @@ export default function AuthPage({ mode = 'login' }) {
               <li>
                 <Activity size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  <strong>Grounded AI Board Pulse</strong>
-                  <span>Stand-up updates with clickable card citations — never invented facts.</span>
+                  <strong>Board Pulse stand-up briefs</strong>
+                  <span>Actionable summaries tied directly to the tasks on your board.</span>
                 </div>
               </li>
               <li>
                 <Shield size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  <strong>Server-enforced permissions</strong>
-                  <span>JWT sessions with Express route-level Owner, Member, and Viewer checks.</span>
+                  <strong>Role-based access control</strong>
+                  <span>Granular Owner, Member, and Viewer permissions across every project.</span>
                 </div>
               </li>
             </ul>
-            <div className="sync-pill" style={{ width: 'fit-content' }}>
-              <div className="sync-pill-left">
-                <span className={`sync-dot ${syncMode === 'cloud' ? 'cloud' : 'offline'}`} />
-                <span>{syncMode === 'cloud' ? 'API Connected · MongoDB Synced' : 'Offline Demo Ready'}</span>
-              </div>
-            </div>
           </div>
         </aside>
 
@@ -352,7 +344,7 @@ export default function AuthPage({ mode = 'login' }) {
             </div>
 
             <div className="auth-demo-box">
-              <span className="field-label">Instant RBAC Evaluation (Seeded JWT Sessions)</span>
+              <span className="field-label">Explore a sample workspace by role</span>
               <div className="auth-demo-grid">
                 {DEMO_PERSONAS.map((persona) => (
                   <button

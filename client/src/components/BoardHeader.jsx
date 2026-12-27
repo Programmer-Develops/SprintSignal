@@ -20,11 +20,11 @@ const VIEW_HEADERS = {
   },
   inbox: {
     title: 'Signals Inbox',
-    subtitle: 'Live blockers, deadline alerts, WIP breaches, and persisted workspace audit events.',
+    subtitle: 'Live blockers, deadline alerts, WIP breaches, and recent workspace activity.',
   },
   settings: {
     title: 'Access & Settings',
-    subtitle: 'Project metadata, team members, and server-enforced Owner / Member / Viewer permissions.',
+    subtitle: 'Project details, team members, and workspace role permissions.',
   },
 }
 
@@ -110,7 +110,7 @@ export default function BoardHeader({
           type="button"
           className="team-trigger"
           onClick={onOpenTeamModal}
-          title="View team members and RBAC permissions"
+          title="Manage team members and permissions"
         >
           <div className="avatar-stack">
             {members.slice(0, 3).map((m) => (
@@ -155,7 +155,7 @@ export default function BoardHeader({
                 <span>{user?.email}</span>
               </div>
 
-              <div className="dropdown-label">Instant RBAC Demo Switcher</div>
+              <div className="dropdown-label">Switch workspace role</div>
               {DEMO_PERSONAS.map((persona) => {
                 const isCurrent = user?.email?.toLowerCase() === persona.email.toLowerCase()
                 return (
@@ -208,7 +208,7 @@ export default function BoardHeader({
                 onClick={() => setRoleMenuOpen(false)}
               >
                 <LogIn size={14} />
-                Sign In / Create Account Page
+                Sign in or switch account
               </Link>
             </div>
           )}

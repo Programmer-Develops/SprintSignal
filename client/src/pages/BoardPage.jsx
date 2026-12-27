@@ -249,7 +249,7 @@ export default function BoardPage() {
           <div style={{ textAlign: 'center' }}>
             <strong style={{ display: 'block', fontSize: 14.5 }}>Loading SprintSignal</strong>
             <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              Connecting to workspace and computing sprint risk signals...
+              Preparing your workspace...
             </span>
           </div>
         </div>
@@ -266,14 +266,12 @@ export default function BoardPage() {
         activeRisk={ws.riskAnalysis}
         user={ws.user}
         currentRole={ws.currentRole}
-        syncMode={ws.syncMode}
         canCreateBoard={ws.currentRole !== 'viewer'}
         isOpen={sidebarOpen}
         onCloseMobile={() => setSidebarOpen(false)}
         onSelectView={setActiveView}
         onSelectBoard={ws.setActiveBoardId}
         onCreateBoard={ws.createBoard}
-        onReconnect={ws.reconnect}
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
@@ -299,8 +297,8 @@ export default function BoardPage() {
             <div className="viewer-banner-left">
               <Eye size={14} />
               <span>
-                Read-only Viewer mode — drag-and-drop and edits are locked by server RBAC. You can
-                still inspect tasks and run Board Pulse.
+                Read-only Viewer access — editing and drag-and-drop are disabled for Viewers. You
+                can inspect tasks and run Board Pulse.
               </span>
             </div>
             <div className="viewer-banner-actions">

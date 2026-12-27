@@ -614,7 +614,7 @@ export function buildDeterministicPulse(board, analysisInput) {
     generatedAt: analysis.nowIso,
     engine: {
       mode: 'deterministic',
-      label: 'Risk Signal Engine · Grounded',
+      label: 'Live Board Analysis',
       model: 'local-risk-engine-v1',
     },
     health: {

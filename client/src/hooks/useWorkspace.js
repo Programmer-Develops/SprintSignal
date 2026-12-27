@@ -145,9 +145,9 @@ export function useWorkspace() {
       await loadCloudBoards(demo.token, demo.user)
       setLoading(false)
     } catch {
-      bootOffline('owner', 'Connecting to cloud server — using local demo workspace while API wakes up.')
+      bootOffline('owner')
 
-      // Render free-tier cold starts can take ~25-40s; silently reconnect once awake
+      // Silently reconnect once the cloud server wakes up
       checkHealth(45000)
         .then(async (health) => {
           setAiEngineInfo(health?.aiEngine || null)
@@ -156,7 +156,6 @@ export function useWorkspace() {
             try {
               const me = await fetchCurrentUser(savedSession.token)
               await loadCloudBoards(savedSession.token, me.user)
-              pushToast('Reconnected to MongoDB cloud workspace', 'success')
               return
             } catch {
               localStorage.removeItem(SESSION_KEY)
@@ -164,13 +163,12 @@ export function useWorkspace() {
           }
           const demo = await demoLogin('owner')
           await loadCloudBoards(demo.token, demo.user)
-          pushToast('Connected to MongoDB cloud workspace', 'success')
         })
         .catch(() => {
-          // Stay cleanly in offline demo mode if API remains unreachable
+          // Stay quietly in offline storage mode if unreachable
         })
     }
-  }, [bootOffline, loadCloudBoards, pushToast])
+  }, [bootOffline, loadCloudBoards])
 
   const reconnect = useCallback(async () => {
     setLoading(true)
@@ -240,11 +238,11 @@ export function useWorkspace() {
         try {
           const res = await demoLogin(role)
           await loadCloudBoards(res.token, res.user)
-          pushToast(`Switched session to ${res.user.name} (${role.toUpperCase()})`, 'success')
+          pushToast(`Switched to ${res.user.name} (${role})`, 'success')
           return true
         } catch (err) {
           if (err.isNetworkError) {
-            bootOffline(role, 'Lost connection to API — switched to local demo mode.')
+            bootOffline(role)
             return true
           }
           pushToast(err.message || 'Could not switch role.', 'error')
@@ -254,7 +252,7 @@ export function useWorkspace() {
 
       const persona = DEMO_PERSONAS.find((p) => p.role === role) || DEMO_PERSONAS[0]
       setUser(persona)
-      pushToast(`Switched offline persona to ${persona.name} (${role.toUpperCase()})`, 'info')
+      pushToast(`Switched to ${persona.name} (${role})`, 'info')
       return true
     },
     [bootOffline, loadCloudBoards, pushToast, syncMode],
