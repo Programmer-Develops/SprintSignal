@@ -10,7 +10,7 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { Eye, Plus } from 'lucide-react'
-import { useWorkspace } from '../hooks/useWorkspace'
+import { useWorkspaceContext } from '../context/WorkspaceContext'
 import { canEditCards, canManageLists } from '../utils/permissions'
 import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import BoardHeader from '../components/BoardHeader'
@@ -24,11 +24,9 @@ import AuthModal from '../components/AuthModal'
 import BoardSettingsModal from '../components/BoardSettingsModal'
 import ToastStack from '../components/ToastStack'
 
-const THEME_KEY = 'sprintsignal_theme'
-
 export default function BoardPage() {
-  const ws = useWorkspace()
-  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || 'light')
+  const ws = useWorkspaceContext()
+  const { theme, toggleTheme } = ws
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [pulseOpen, setPulseOpen] = useState(false)
   const [teamModalOpen, setTeamModalOpen] = useState(false)
@@ -52,11 +50,6 @@ export default function BoardPage() {
   const cardNodeRefs = useRef(new Map())
   const boardCanvasRef = useRef(null)
   const spotlightTimerRef = useRef(null)
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    localStorage.setItem(THEME_KEY, theme)
-  }, [theme])
 
   useEffect(() => {
     if (boardCanvasRef.current) {
@@ -272,7 +265,7 @@ export default function BoardPage() {
           riskHealth={ws.riskAnalysis?.health}
           theme={theme}
           pulseOpen={pulseOpen}
-          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          onToggleTheme={toggleTheme}
           onOpenMobileSidebar={() => setSidebarOpen(true)}
           onTogglePulse={handleTogglePulse}
           onOpenTeamModal={() => setTeamModalOpen(true)}
