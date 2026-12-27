@@ -878,7 +878,38 @@
   background: var(--bg-subtle);
 }
 
-/* ==================== VIEWER BANNER ==================== */
+/* ==================== SAMPLE & VIEWER BANNERS ==================== */
+.sample-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 20px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.sample-banner strong {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.sample-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sample-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .viewer-banner {
   display: flex;
   align-items: center;

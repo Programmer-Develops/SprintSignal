@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   DndContext,
   DragOverlay,
@@ -9,9 +10,10 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { Eye, Plus } from 'lucide-react'
+import { Eye, Info, Plus, X } from 'lucide-react'
 import { useWorkspaceContext } from '../context/WorkspaceContext'
 import { canEditCards, canManageLists } from '../utils/permissions'
+import { DEMO_PERSONAS } from '../utils/seedData'
 import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import BoardHeader from '../components/BoardHeader'
 import FilterBar from '../components/FilterBar'
@@ -36,6 +38,7 @@ export default function BoardPage() {
   const [teamModalOpen, setTeamModalOpen] = useState(false)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [settingsModalOpen, setSettingsModalOpen] = useState(false)
+  const [sampleBannerDismissed, setSampleBannerDismissed] = useState(false)
   const [cardModal, setCardModal] = useState(null)
   const [activeDragCard, setActiveDragCard] = useState(null)
   const [spotlightCardId, setSpotlightCardId] = useState(null)
@@ -73,6 +76,12 @@ export default function BoardPage() {
 
   const editableCards = canEditCards(ws.currentRole)
   const manageableLists = canManageLists(ws.currentRole)
+  const isSampleWorkspace = Boolean(
+    ws.user?.isDemo ||
+      DEMO_PERSONAS.some(
+        (p) => p.email.toLowerCase() === (ws.user?.email || '').toLowerCase(),
+      ),
+  )
 
   const cardMatchesFilters = useCallback(
     (card) => {
@@ -291,6 +300,31 @@ export default function BoardPage() {
           onOpenSettingsModal={() => setSettingsModalOpen(true)}
           onSwitchDemoRole={ws.switchDemoRole}
         />
+
+        {isSampleWorkspace && !sampleBannerDismissed && (
+          <div className="sample-banner" role="note">
+            <div className="sample-banner-left">
+              <Info size={14} style={{ flexShrink: 0 }} />
+              <span>
+                <strong>Sample workspace</strong> — You&apos;re exploring SprintSignal with sample
+                sprint data. Create an account to start a private workspace for your team.
+              </span>
+            </div>
+            <div className="sample-banner-actions">
+              <Link to="/signup" className="btn btn-sm btn-secondary">
+                Create account
+              </Link>
+              <button
+                type="button"
+                className="icon-btn sm"
+                onClick={() => setSampleBannerDismissed(true)}
+                aria-label="Dismiss sample workspace notice"
+              >
+                <X size={13} />
+              </button>
+            </div>
+          </div>
+        )}
 
         {ws.currentRole === 'viewer' && (
           <div className="viewer-banner" role="status">
