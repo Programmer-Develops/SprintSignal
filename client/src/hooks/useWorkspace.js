@@ -290,6 +290,12 @@ export function useWorkspace() {
     [loadCloudBoards, pushToast],
   )
 
+  const signOut = useCallback(() => {
+    localStorage.removeItem(SESSION_KEY)
+    setToken(null)
+    pushToast('Signed out of session', 'info')
+  }, [pushToast])
+
   const guardRole = useCallback(
     (allowed, actionDesc) => {
       if (!allowed) {
@@ -896,6 +902,7 @@ export function useWorkspace() {
     signIn,
     register,
     signInWithGoogle,
+    signOut,
     createBoard,
     updateBoardSettings,
     deleteBoard,
