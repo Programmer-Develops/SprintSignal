@@ -56,10 +56,6 @@ export default function LandingPage() {
           <SignalNetworkCanvas theme={theme} />
           <div className="landing-container hero-content">
             <div className="hero-header">
-              <div className="hero-eyebrow">
-                <span className="eyebrow-dot" />
-                <span>Risk-aware sprint management</span>
-              </div>
               <h1 className="hero-title">
                 Know what&apos;s moving.
                 <br />
