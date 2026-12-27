@@ -22,11 +22,15 @@ import BoardPulsePanel from '../components/BoardPulsePanel'
 import TeamAccessModal from '../components/TeamAccessModal'
 import AuthModal from '../components/AuthModal'
 import BoardSettingsModal from '../components/BoardSettingsModal'
+import MyTasksView from '../components/MyTasksView'
+import SignalsInboxView from '../components/SignalsInboxView'
+import WorkspaceSettingsView from '../components/WorkspaceSettingsView'
 import ToastStack from '../components/ToastStack'
 
 export default function BoardPage() {
   const ws = useWorkspaceContext()
   const { theme, toggleTheme } = ws
+  const [activeView, setActiveView] = useState('board') // 'board' | 'my-tasks' | 'inbox' | 'settings'
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [pulseOpen, setPulseOpen] = useState(false)
   const [teamModalOpen, setTeamModalOpen] = useState(false)
@@ -55,7 +59,7 @@ export default function BoardPage() {
     if (boardCanvasRef.current) {
       boardCanvasRef.current.scrollLeft = 0
     }
-  }, [ws.activeBoard?.id])
+  }, [ws.activeBoard?.id, activeView])
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -180,6 +184,7 @@ export default function BoardPage() {
   const focusCardOnBoard = useCallback(
     (cardId, openDrawer = false) => {
       if (!ws.activeBoard) return
+      setActiveView('board')
       setFilters({ query: '', signal: 'all', assignee: 'all', priority: 'all' })
       setSpotlightCardId(cardId)
 
@@ -201,9 +206,21 @@ export default function BoardPage() {
             }
           }
         }
-      }, 60)
+      }, 80)
     },
     [ws.activeBoard],
+  )
+
+  const handleJumpFromSubview = useCallback(
+    (boardId, listId, card) => {
+      ws.setActiveBoardId(boardId)
+      setActiveView('board')
+      setSpotlightCardId(card.id)
+      if (spotlightTimerRef.current) clearTimeout(spotlightTimerRef.current)
+      spotlightTimerRef.current = setTimeout(() => setSpotlightCardId(null), 4500)
+      setCardModal({ mode: 'edit', listId, card })
+    },
+    [ws],
   )
 
   const pulseIsStale = useMemo(() => {
@@ -232,9 +249,9 @@ export default function BoardPage() {
         <div className="loading-card">
           <div className="loading-spinner" />
           <div style={{ textAlign: 'center' }}>
-            <strong style={{ display: 'block', fontSize: 15 }}>Loading SprintSignal</strong>
+            <strong style={{ display: 'block', fontSize: 14.5 }}>Loading SprintSignal</strong>
             <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              Connecting to workspace & computing sprint risk signals...
+              Connecting to workspace and computing sprint risk signals...
             </span>
           </div>
         </div>
@@ -247,18 +264,24 @@ export default function BoardPage() {
       <WorkspaceSidebar
         boards={ws.boards}
         activeBoardId={ws.activeBoard?.id}
+        activeView={activeView}
         activeRisk={ws.riskAnalysis}
+        user={ws.user}
+        currentRole={ws.currentRole}
         syncMode={ws.syncMode}
         canCreateBoard={ws.currentRole !== 'viewer'}
         isOpen={sidebarOpen}
         onCloseMobile={() => setSidebarOpen(false)}
+        onSelectView={setActiveView}
         onSelectBoard={ws.setActiveBoardId}
         onCreateBoard={ws.createBoard}
         onReconnect={ws.reconnect}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
       <main className="workspace-main">
         <BoardHeader
+          activeView={activeView}
           board={ws.activeBoard}
           user={ws.user}
           currentRole={ws.currentRole}
@@ -269,7 +292,6 @@ export default function BoardPage() {
           onOpenMobileSidebar={() => setSidebarOpen(true)}
           onTogglePulse={handleTogglePulse}
           onOpenTeamModal={() => setTeamModalOpen(true)}
-          onOpenAuthModal={() => setAuthModalOpen(true)}
           onOpenSettingsModal={() => setSettingsModalOpen(true)}
           onSwitchDemoRole={ws.switchDemoRole}
         />
@@ -279,147 +301,208 @@ export default function BoardPage() {
             <div className="viewer-banner-left">
               <Eye size={14} />
               <span>
-                Read-only Viewer mode — drag-and-drop and card edits are locked by RBAC. You can still inspect tasks and run Board Pulse.
+                Read-only Viewer mode — drag-and-drop and edits are locked by server RBAC. You can
+                still inspect tasks and run Board Pulse.
               </span>
             </div>
             <div className="viewer-banner-actions">
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => ws.switchDemoRole('member')}>
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={() => ws.switchDemoRole('member')}
+              >
                 Switch to Member
               </button>
-              <button type="button" className="btn btn-sm btn-primary" onClick={() => ws.switchDemoRole('owner')}>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => ws.switchDemoRole('owner')}
+              >
                 Switch to Owner
               </button>
             </div>
           </div>
         )}
 
-        <FilterBar
-          filters={filters}
-          onChange={setFilters}
-          members={ws.activeBoard?.members || []}
-          riskCounts={{
-            atRisk: ws.riskAnalysis?.health?.metrics?.atRisk || 0,
-          }}
-          visibleCount={visibleCardsCount}
-          totalCount={totalCards}
-          canCreateCard={editableCards}
-          onQuickAddCard={() =>
-            setCardModal({
-              mode: 'create',
-              listId: ws.activeBoard?.lists?.[0]?.id || '',
-            })
-          }
-        />
+        {activeView === 'my-tasks' && (
+          <MyTasksView
+            boards={ws.boards}
+            user={ws.user}
+            onJumpToCard={handleJumpFromSubview}
+          />
+        )}
 
-        <div className="board-workspace-area">
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCorners}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            onDragCancel={() => setActiveDragCard(null)}
-          >
-            <section
-              ref={boardCanvasRef}
-              className="board-canvas"
-              aria-label={`${ws.activeBoard?.title || 'Sprint'} kanban board`}
-            >
-              {filteredLists.map(({ list, visibleCards }) => (
-                <ListColumn
-                  key={list.id}
-                  list={list}
-                  visibleCards={visibleCards}
-                  cardSignals={ws.riskAnalysis?.cardSignals}
-                  canEditCards={editableCards}
-                  canManageLists={manageableLists}
-                  spotlightCardId={spotlightCardId}
-                  onAddCard={(listId) => setCardModal({ mode: 'create', listId })}
-                  onOpenCard={(listId, card) => setCardModal({ mode: 'edit', listId, card })}
-                  onUpdateList={ws.updateList}
-                  onDeleteList={ws.deleteList}
-                  registerCardRef={registerCardRef}
-                />
-              ))}
+        {activeView === 'inbox' && (
+          <SignalsInboxView
+            boards={ws.boards}
+            onOpenBoard={(boardId) => {
+              ws.setActiveBoardId(boardId)
+              setActiveView('board')
+            }}
+            onJumpToCard={handleJumpFromSubview}
+          />
+        )}
 
-              {manageableLists && (
-                <div className="add-list-card">
-                  {!addingList ? (
-                    <button type="button" className="add-list-trigger" onClick={() => setAddingList(true)}>
-                      <Plus size={15} />
-                      Add list
-                    </button>
-                  ) : (
-                    <form className="add-list-form" onSubmit={handleAddListSubmit}>
-                      <input
-                        autoFocus
-                        placeholder="List name (e.g. QA Blocked)"
-                        value={newListTitle}
-                        onChange={(e) => setNewListTitle(e.target.value)}
-                        maxLength={60}
-                      />
-                      <div className="add-list-row">
-                        <select value={newListStage} onChange={(e) => setNewListStage(e.target.value)}>
-                          <option value="backlog">Backlog</option>
-                          <option value="active">Active</option>
-                          <option value="review">Review</option>
-                          <option value="done">Done</option>
-                        </select>
-                        <input
-                          type="number"
-                          min="1"
-                          max="20"
-                          placeholder="WIP"
-                          value={newListWip}
-                          onChange={(e) => setNewListWip(e.target.value)}
-                          title="Optional WIP limit"
-                        />
-                      </div>
-                      <div className="inline-create-actions">
+        {activeView === 'settings' && ws.activeBoard && (
+          <WorkspaceSettingsView
+            key={ws.activeBoard.id}
+            board={ws.activeBoard}
+            boardsCount={ws.boards.length}
+            currentUser={ws.user}
+            currentRole={ws.currentRole}
+            onSaveBoard={ws.updateBoardSettings}
+            onDeleteBoard={async (boardId) => {
+              const ok = await ws.deleteBoard(boardId)
+              if (ok) setActiveView('board')
+            }}
+            onInvite={ws.inviteMember}
+            onChangeRole={ws.updateMemberRole}
+            onRemoveMember={ws.removeMember}
+          />
+        )}
+
+        {activeView === 'board' && (
+          <>
+            <FilterBar
+              filters={filters}
+              onChange={setFilters}
+              members={ws.activeBoard?.members || []}
+              riskCounts={{
+                atRisk: ws.riskAnalysis?.health?.metrics?.atRisk || 0,
+              }}
+              visibleCount={visibleCardsCount}
+              totalCount={totalCards}
+              canCreateCard={editableCards}
+              onQuickAddCard={() =>
+                setCardModal({
+                  mode: 'create',
+                  listId: ws.activeBoard?.lists?.[0]?.id || '',
+                })
+              }
+            />
+
+            <div className="board-workspace-area">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCorners}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                onDragCancel={() => setActiveDragCard(null)}
+              >
+                <section
+                  ref={boardCanvasRef}
+                  className="board-canvas"
+                  aria-label={`${ws.activeBoard?.title || 'Sprint'} kanban board`}
+                >
+                  {filteredLists.map(({ list, visibleCards }) => (
+                    <ListColumn
+                      key={list.id}
+                      list={list}
+                      visibleCards={visibleCards}
+                      cardSignals={ws.riskAnalysis?.cardSignals}
+                      canEditCards={editableCards}
+                      canManageLists={manageableLists}
+                      spotlightCardId={spotlightCardId}
+                      onAddCard={(listId) => setCardModal({ mode: 'create', listId })}
+                      onOpenCard={(listId, card) => setCardModal({ mode: 'edit', listId, card })}
+                      onUpdateList={ws.updateList}
+                      onDeleteList={ws.deleteList}
+                      registerCardRef={registerCardRef}
+                    />
+                  ))}
+
+                  {manageableLists && (
+                    <div className="add-list-card">
+                      {!addingList ? (
                         <button
                           type="button"
-                          className="btn btn-sm btn-ghost"
-                          onClick={() => {
-                            setAddingList(false)
-                            setNewListTitle('')
-                          }}
+                          className="add-list-trigger"
+                          onClick={() => setAddingList(true)}
                         >
-                          Cancel
-                        </button>
-                        <button type="submit" className="btn btn-sm btn-primary" disabled={!newListTitle.trim()}>
+                          <Plus size={15} />
                           Add list
                         </button>
-                      </div>
-                    </form>
+                      ) : (
+                        <form className="add-list-form" onSubmit={handleAddListSubmit}>
+                          <input
+                            autoFocus
+                            placeholder="List name (e.g. QA Blocked)"
+                            value={newListTitle}
+                            onChange={(e) => setNewListTitle(e.target.value)}
+                            maxLength={60}
+                          />
+                          <div className="add-list-row">
+                            <select
+                              value={newListStage}
+                              onChange={(e) => setNewListStage(e.target.value)}
+                            >
+                              <option value="backlog">Backlog</option>
+                              <option value="active">Active</option>
+                              <option value="review">Review</option>
+                              <option value="done">Done</option>
+                            </select>
+                            <input
+                              type="number"
+                              min="1"
+                              max="20"
+                              placeholder="WIP"
+                              value={newListWip}
+                              onChange={(e) => setNewListWip(e.target.value)}
+                              title="Optional WIP limit"
+                            />
+                          </div>
+                          <div className="inline-create-actions">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-ghost"
+                              onClick={() => {
+                                setAddingList(false)
+                                setNewListTitle('')
+                              }}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="btn btn-sm btn-primary"
+                              disabled={!newListTitle.trim()}
+                            >
+                              Add list
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
                   )}
-                </div>
+                </section>
+
+                <DragOverlay>
+                  {activeDragCard ? (
+                    <div className="task-card drag-overlay-card">
+                      <TaskCardPreview
+                        card={activeDragCard}
+                        signalMeta={ws.riskAnalysis?.cardSignals?.[activeDragCard.id]}
+                      />
+                    </div>
+                  ) : null}
+                </DragOverlay>
+              </DndContext>
+
+              {pulseOpen && ws.activeBoard && (
+                <BoardPulsePanel
+                  boardTitle={ws.activeBoard.title}
+                  pulseState={ws.pulseState}
+                  isStale={pulseIsStale}
+                  onRefresh={ws.runBoardPulse}
+                  onClose={() => setPulseOpen(false)}
+                  onLocateCard={(cardId) => focusCardOnBoard(cardId, false)}
+                  onOpenCard={(cardId) => focusCardOnBoard(cardId, true)}
+                  onCopied={(msg, tone = 'success') => ws.pushToast(msg, tone)}
+                />
               )}
-            </section>
-
-            <DragOverlay>
-              {activeDragCard ? (
-                <div className="task-card drag-overlay-card">
-                  <TaskCardPreview
-                    card={activeDragCard}
-                    signalMeta={ws.riskAnalysis?.cardSignals?.[activeDragCard.id]}
-                  />
-                </div>
-              ) : null}
-            </DragOverlay>
-          </DndContext>
-
-          {pulseOpen && ws.activeBoard && (
-            <BoardPulsePanel
-              boardTitle={ws.activeBoard.title}
-              pulseState={ws.pulseState}
-              isStale={pulseIsStale}
-              onRefresh={ws.runBoardPulse}
-              onClose={() => setPulseOpen(false)}
-              onLocateCard={(cardId) => focusCardOnBoard(cardId, false)}
-              onOpenCard={(cardId) => focusCardOnBoard(cardId, true)}
-              onCopied={(msg, tone = 'success') => ws.pushToast(msg, tone)}
-            />
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </main>
 
       {cardModal && ws.activeBoard && (

@@ -79,7 +79,7 @@ export default function BoardPulsePanel({
       <header className="pulse-header">
         <div className="pulse-title-block">
           <h2>
-            <Activity size={17} color="var(--accent)" />
+            <Activity size={16} color="var(--signal)" />
             Board Pulse
           </h2>
           <div className="pulse-engine-badge">
@@ -174,7 +174,7 @@ export default function BoardPulsePanel({
               </div>
             </section>
 
-            {/* 1. What got done? */}
+            {/* 1. What is progressing / got done */}
             <section className="pulse-section">
               <div className="pulse-section-heading">
                 <span>
@@ -241,8 +241,8 @@ export default function BoardPulsePanel({
             <section className="pulse-section">
               <div className="pulse-section-heading">
                 <span>
-                  <ArrowRight size={14} color="var(--accent)" />
-                  What the team should do next
+                  <ArrowRight size={14} color="var(--text-primary)" />
+                  Recommended next steps
                 </span>
               </div>
 

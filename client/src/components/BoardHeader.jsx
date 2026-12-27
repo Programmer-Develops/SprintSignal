@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Activity,
   ChevronDown,
@@ -13,7 +14,23 @@ import {
 import { DEMO_PERSONAS } from '../utils/seedData'
 import { canManageBoard } from '../utils/permissions'
 
+const VIEW_HEADERS = {
+  'my-tasks': {
+    title: 'My Tasks',
+    subtitle: 'Active deliverables and flagged risks assigned to you across all projects.',
+  },
+  inbox: {
+    title: 'Signals Inbox',
+    subtitle: 'Live blockers, deadline alerts, WIP breaches, and persisted workspace audit events.',
+  },
+  settings: {
+    title: 'Access & Settings',
+    subtitle: 'Project metadata, team members, and server-enforced Owner / Member / Viewer permissions.',
+  },
+}
+
 export default function BoardHeader({
+  activeView = 'board',
   board,
   user,
   currentRole,
@@ -24,7 +41,6 @@ export default function BoardHeader({
   onOpenMobileSidebar,
   onTogglePulse,
   onOpenTeamModal,
-  onOpenAuthModal,
   onOpenSettingsModal,
   onSwitchDemoRole,
 }) {
@@ -43,6 +59,7 @@ export default function BoardHeader({
 
   const riskCount = riskHealth?.metrics?.atRisk || 0
   const members = board?.members || []
+  const viewMeta = VIEW_HEADERS[activeView]
 
   return (
     <header className="board-header">
@@ -51,15 +68,15 @@ export default function BoardHeader({
           type="button"
           className="icon-btn bordered mobile-menu-btn"
           onClick={onOpenMobileSidebar}
-          aria-label="Open workspace boards"
+          aria-label="Open workspace navigation"
         >
           <Menu size={17} />
         </button>
 
         <div className="board-title-group">
           <div className="board-title-row">
-            <h1>{board?.title || 'SprintSignal'}</h1>
-            {riskHealth && (
+            <h1>{viewMeta ? viewMeta.title : board?.title || 'SprintSignal'}</h1>
+            {activeView === 'board' && riskHealth && (
               <button
                 type="button"
                 className={`health-chip ${riskHealth.status}`}
@@ -71,20 +88,24 @@ export default function BoardHeader({
               </button>
             )}
           </div>
-          {board?.sprintGoal && <p className="board-goal-line">{board.sprintGoal}</p>}
+          {(viewMeta?.subtitle || board?.sprintGoal) && (
+            <p className="board-goal-line">{viewMeta ? viewMeta.subtitle : board.sprintGoal}</p>
+          )}
         </div>
       </div>
 
       <div className="header-right">
-        <button
-          type="button"
-          className={`btn btn-pulse ${pulseOpen ? 'active' : ''}`}
-          onClick={onTogglePulse}
-        >
-          <Activity size={15} />
-          <span>Board Pulse</span>
-          {riskCount > 0 && <span className="pulse-badge-count">{riskCount}</span>}
-        </button>
+        {activeView === 'board' && (
+          <button
+            type="button"
+            className={`btn btn-pulse ${pulseOpen ? 'active' : ''}`}
+            onClick={onTogglePulse}
+          >
+            <Activity size={14} color={pulseOpen ? 'currentColor' : 'var(--signal)'} />
+            <span>Board Pulse</span>
+            {riskCount > 0 && <span className="pulse-badge-count">{riskCount}</span>}
+          </button>
+        )}
 
         <button
           type="button"
@@ -97,7 +118,7 @@ export default function BoardHeader({
               <span
                 key={m.email}
                 className="avatar-circle sm"
-                style={{ background: m.avatarColor || '#475569' }}
+                style={{ background: m.avatarColor || '#404040' }}
               >
                 {m.initials}
               </span>
@@ -119,7 +140,7 @@ export default function BoardHeader({
           >
             <span
               className="avatar-circle sm"
-              style={{ background: user?.avatarColor || '#2563EB' }}
+              style={{ background: user?.avatarColor || '#171717' }}
             >
               {user?.initials || 'U'}
             </span>
@@ -159,7 +180,7 @@ export default function BoardHeader({
                       <strong>{persona.name}</strong>
                       <span>
                         {persona.role === 'owner'
-                          ? 'Full board, list & access control'
+                          ? 'Full project, list & access control'
                           : persona.role === 'member'
                             ? 'Create, edit & drag cards'
                             : 'Read-only + Board Pulse'}
@@ -180,19 +201,16 @@ export default function BoardHeader({
                 }}
               >
                 <Shield size={14} />
-                Manage Board Access & Matrix
+                Manage Board Access &amp; Matrix
               </button>
-              <button
-                type="button"
+              <Link
+                to="/login"
                 className="dropdown-action-btn"
-                onClick={() => {
-                  setRoleMenuOpen(false)
-                  onOpenAuthModal()
-                }}
+                onClick={() => setRoleMenuOpen(false)}
               >
                 <LogIn size={14} />
-                Sign In / Register Account
-              </button>
+                Sign In / Create Account Page
+              </Link>
             </div>
           )}
         </div>
@@ -201,13 +219,13 @@ export default function BoardHeader({
           type="button"
           className="icon-btn bordered"
           onClick={onToggleTheme}
-          title={theme === 'dark' ? 'Switch to Daylight Studio' : 'Switch to Dark Studio'}
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label="Toggle color theme"
         >
           {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
         </button>
 
-        {canManageBoard(currentRole) && (
+        {activeView === 'board' && canManageBoard(currentRole) && (
           <button
             type="button"
             className="icon-btn bordered"
