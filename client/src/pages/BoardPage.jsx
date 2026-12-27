@@ -234,13 +234,11 @@ export default function BoardPage() {
   }, [ws.activeBoard, ws.pulseState.data?.generatedAt])
 
   function handleTogglePulse() {
-    setPulseOpen((prev) => {
-      const next = !prev
-      if (next && !ws.pulseState.data && !ws.pulseState.loading) {
-        ws.runBoardPulse()
-      }
-      return next
-    })
+    const next = !pulseOpen
+    setPulseOpen(next)
+    if (next && !ws.pulseState.data && !ws.pulseState.loading) {
+      ws.runBoardPulse()
+    }
   }
 
   if (ws.loading) {

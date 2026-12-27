@@ -185,7 +185,7 @@ export default function WorkspaceSidebar({
 
           <nav className="board-nav-list" aria-label="Sprint projects">
             {boards.map((board) => {
-              const summary = board.riskSummary || analyzeBoardRisks(board).health
+              const summary = analyzeBoardRisks(board).health
               const totalCards = board.lists.reduce((sum, l) => sum + (l.cards?.length || 0), 0)
               const active = activeView === 'board' && board.id === activeBoardId
               return (
