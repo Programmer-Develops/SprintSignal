@@ -8,7 +8,8 @@ import {
   Clock,
   Link2,
   MessageSquare,
-  Sparkles,
+  Radio,
+  User,
 } from 'lucide-react'
 import { formatShortDue } from '../utils/riskEngine'
 
@@ -98,11 +99,10 @@ export function TaskCardPreview({ card, signalMeta }) {
           </span>
         ) : (
           <span
-            className="avatar-circle sm"
-            style={{ background: 'var(--bg-subtle)', color: 'var(--text-muted)', border: '1px dashed var(--border-strong)' }}
+            className="avatar-circle sm unassigned-avatar"
             title="Unassigned"
           >
-            ?
+            <User size={11} strokeWidth={2} />
           </span>
         )}
       </div>
@@ -148,7 +148,7 @@ export default function TaskCard({
       {isSpotlighted && (
         <div className="spotlight-ribbon">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <Sparkles size={11} />
+            <Radio size={11} color="var(--signal)" />
             Cited by Board Pulse
           </span>
           <span>Click to inspect</span>
@@ -229,15 +229,10 @@ export default function TaskCard({
               </span>
             ) : (
               <span
-                className="avatar-circle sm"
-                style={{
-                  background: 'var(--bg-subtle)',
-                  color: 'var(--text-muted)',
-                  border: '1px dashed var(--border-strong)',
-                }}
+                className="avatar-circle sm unassigned-avatar"
                 title="Unassigned"
               >
-                ?
+                <User size={11} strokeWidth={2} />
               </span>
             )}
           </div>

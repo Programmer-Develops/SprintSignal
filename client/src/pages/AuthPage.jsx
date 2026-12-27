@@ -6,11 +6,10 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
-  Moon,
   Shield,
-  Sun,
 } from 'lucide-react'
 import BrandWordmark from '../components/BrandWordmark'
+import ThemeToggleButton from '../components/ThemeToggleButton'
 import { useWorkspaceContext } from '../context/WorkspaceContext'
 import { DEMO_PERSONAS } from '../utils/seedData'
 import '../styles/auth.css'
@@ -190,14 +189,7 @@ export default function AuthPage({ mode = 'login' }) {
             <ArrowLeft size={14} />
             Back to overview
           </Link>
-          <button
-            type="button"
-            className="icon-btn bordered"
-            onClick={toggleTheme}
-            aria-label="Toggle color theme"
-          >
-            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
+          <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
         </div>
       </header>
 

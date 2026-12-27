@@ -8,8 +8,8 @@ import {
   CheckCircle2,
   Copy,
   Crosshair,
+  Radio,
   RefreshCw,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { formatPulseAsMarkdown, formatRelativeTime } from '../utils/riskEngine'
@@ -83,7 +83,7 @@ export default function BoardPulsePanel({
             Board Pulse
           </h2>
           <div className="pulse-engine-badge">
-            <Sparkles size={11} />
+            <Radio size={11} color="var(--signal)" />
             <span>{pulse?.engine?.label || 'Grounded Stand-Up Intelligence'}</span>
           </div>
         </div>
@@ -203,7 +203,7 @@ export default function BoardPulsePanel({
               <div className="pulse-section-heading">
                 <span>
                   <AlertOctagon size={14} color="var(--danger)" />
-                  Blocked or at risk — & why
+                  Blocked or at risk — and why
                 </span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{pulse.risks.length}</span>
               </div>

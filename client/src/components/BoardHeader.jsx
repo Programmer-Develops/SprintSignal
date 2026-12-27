@@ -5,12 +5,11 @@ import {
   ChevronDown,
   LogIn,
   Menu,
-  Moon,
   Settings,
   Shield,
-  Sun,
   Users,
 } from 'lucide-react'
+import ThemeToggleButton from './ThemeToggleButton'
 import { DEMO_PERSONAS } from '../utils/seedData'
 import { canManageBoard } from '../utils/permissions'
 
@@ -215,15 +214,7 @@ export default function BoardHeader({
           )}
         </div>
 
-        <button
-          type="button"
-          className="icon-btn bordered"
-          onClick={onToggleTheme}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          aria-label="Toggle color theme"
-        >
-          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-        </button>
+        <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
 
         {activeView === 'board' && canManageBoard(currentRole) && (
           <button

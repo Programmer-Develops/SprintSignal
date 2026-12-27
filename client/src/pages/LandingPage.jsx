@@ -9,12 +9,11 @@ import {
   Kanban,
   Lock,
   Minus,
-  Moon,
   Server,
   Shield,
-  Sun,
 } from 'lucide-react'
 import BrandWordmark from '../components/BrandWordmark'
+import ThemeToggleButton from '../components/ThemeToggleButton'
 import SignalNetworkCanvas from '../components/SignalNetworkCanvas'
 import LandingBoardPreview from '../components/LandingBoardPreview'
 import { useWorkspaceContext } from '../context/WorkspaceContext'
@@ -40,15 +39,7 @@ export default function LandingPage() {
           </nav>
 
           <div className="landing-nav-actions">
-            <button
-              type="button"
-              className="icon-btn bordered"
-              onClick={toggleTheme}
-              aria-label="Toggle color theme"
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
+            <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
             <Link to="/login" className="btn btn-ghost">
               Sign in
             </Link>

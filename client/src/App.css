@@ -683,6 +683,12 @@
   font-size: 9px;
 }
 
+.avatar-circle.unassigned-avatar {
+  background: var(--bg-subtle);
+  color: var(--text-muted) !important;
+  border: 1px dashed var(--border-strong);
+}
+
 .team-trigger {
   display: inline-flex;
   align-items: center;
